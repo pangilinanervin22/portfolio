@@ -345,7 +345,7 @@ test("the name and the hero results keep their spaces in the HTML", async ({ pag
 	await page.goto("./");
 	expect((await page.locator("h1").textContent())?.trim()).toBe("Ervin Pangilinan");
 	const first = await page.locator("#welcome .result").first().textContent();
-	expect(first?.trim()).toMatch(/^\S+ peak users at large-scale events Cosmic Society$/);
+	expect(first?.trim()).toMatch(/^\S+ cut in cloud costs HEQS Group$/);
 });
 
 test("removed pages are gone", async ({ page }) => {
@@ -468,7 +468,7 @@ test("the hero's results are figures the page states, visibly, further down", as
 	// (innerText leaves out the contents of a closed <details>).
 	await page.goto("./");
 	// The figures count up on load; they must land on exactly these.
-	await expect(page.locator("#welcome .results .fig")).toHaveText(["~30,000", "~45%", "30%+", "~2,000+"]);
+	await expect(page.locator("#welcome .results .fig")).toHaveText(["~45%", "30%+", "~2,000+"]);
 	const figures = await page.locator("#welcome .results .fig").allTextContents();
 	const below = (await page.locator("#experience, #projects").allInnerTexts()).join(" ");
 	for (const figure of figures) expect(below).toContain(figure);
@@ -505,7 +505,7 @@ test("experience entries lead with the employer and show every highlight", async
 	await expect(entries).toHaveCount(4);
 	await expect(entries.nth(0).locator("h3")).toHaveText("Cosmic Society");
 	await expect(entries.nth(1).locator("h3")).toHaveText("HEQS Group");
-	await expect(entries.nth(0).locator(".role")).toHaveText("Full-stack Developer");
+	await expect(entries.nth(0).locator(".role")).toHaveText("Full Stack Engineer");
 
 	// Logos stay in full colour on their plates, above the employer name: the owner
 	// rejected an ink-drawn (grayscale, inverted in the dark theme) treatment in the rail.
@@ -564,7 +564,7 @@ test("with reduced motion nothing waits and the figures are final at once", asyn
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("./");
 	await expect(page.locator(".reveal-pending")).toHaveCount(0);
-	expect(await page.locator("#welcome .results .fig").allTextContents()).toEqual(["~30,000", "~45%", "30%+", "~2,000+"]);
+	expect(await page.locator("#welcome .results .fig").allTextContents()).toEqual(["~45%", "30%+", "~2,000+"]);
 });
 
 test("the colophon keeps the space between the year and the name", async ({ page }) => {

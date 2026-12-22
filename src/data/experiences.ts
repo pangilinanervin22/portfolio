@@ -16,19 +16,19 @@ export interface ExperienceItem {
 
 export const experiences: ExperienceItem[] = [
 	{
-		role: "Full-stack Developer",
+		role: "Full Stack Engineer",
 		company: "Cosmic Society",
 		logo: cosmicSocietyLogo,
 		logoAlt: "Cosmic Society company logo",
 		period: "Mar 2026 – Present",
 		location: "Berlin, Germany, remote (via Penbrothers, Manila)",
-		summary: "Building a multi-brand event and retail-activation platform on Next.js, Supabase and Tailwind, serving ~30,000 peak users at large-scale events.",
+		summary: "Building a multi-brand event and retail-activation platform on Next.js, Supabase and Tailwind.",
 		highlights: [
-			"Fixed two cross-brand privilege-escalation vulnerabilities in the Postgres row-level security layer",
-			"Scaled the platform for production event load: database load-profiling, rewritten brand-admin RLS policies after a statement-timeout incident, virtualised admin lists, and heavy statistics moved to Deno edge functions",
-			"Extended the Salesforce, Twilio and Veriff/SCHUFA integrations, adding SMS delivery observability with segment-accurate cost tracking, a retry queue for pending consent syncs, and Apple Wallet membership passes",
-			"Rebuilt admin loyalty analytics with leaderboards and a live activity feed, plus unified dispense reporting across staff, agent and machine channels with date-range filtering and CSV export",
-			"E2E and integration coverage with Vitest and Puppeteer; every schema change ships as a repeatable migration",
+			"Sped up admin pages by rewriting PostgreSQL row-level security policies, virtualising long lists and moving heavy statistics to Deno edge functions",
+			"Strengthened access control between brands and moved event and raffle registration to server-side functions",
+			"Expanded the raffle system and rebuilt admin analytics with leaderboards, a live activity feed, date-range filtering and CSV export",
+			"Built Apple Wallet membership passes, Twilio SMS delivery and cost tracking, and features for self-service sampling kiosks",
+			"Run production releases and maintain E2E and integration tests with Vitest and Puppeteer; every schema change ships as a repeatable migration",
 		],
 		tech: [
 			"TypeScript",
