@@ -339,6 +339,15 @@ test("the home page tells search engines the site's name", async ({ page }) => {
 	await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Ervin Pangilinan");
 });
 
+test("the name and the hero results keep their spaces in the HTML", async ({ page }) => {
+	// Each part sits on its own line on screen, so a missing space only shows in
+	// the source, which is what search engines and link previews read.
+	await page.goto("./");
+	expect((await page.locator("h1").textContent())?.trim()).toBe("Ervin Pangilinan");
+	const first = await page.locator("#welcome .result").first().textContent();
+	expect(first?.trim()).toMatch(/^\S+ peak users at large-scale events Cosmic Society$/);
+});
+
 test("removed pages are gone", async ({ page }) => {
 	const response = await page.goto("./about/");
 	expect(response?.status()).toBe(404);
@@ -539,7 +548,8 @@ test("sheets draw in once as they scroll into view", async ({ page }) => {
 	const plate = page.locator("#projects .plate").first();
 	await expect(plate).toHaveClass(/reveal-pending/);
 	const shot = plate.locator("img[data-develop]");
-	expect(await shot.evaluate((el) => getComputedStyle(el).clipPath)).toContain("100%");
+	// Polled: the class starts a 1.1s transition, so the first reads are mid-way.
+	await expect.poll(() => shot.evaluate((el) => getComputedStyle(el).clipPath)).toContain("100%");
 
 	await plate.scrollIntoViewIfNeeded();
 	await expect(plate).not.toHaveClass(/reveal-pending/);
