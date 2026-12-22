@@ -337,6 +337,8 @@ test("the home page tells search engines the site's name", async ({ page }) => {
 	expect(site?.name).toBe("Ervin Pangilinan");
 	expect(site?.url).toBe(await page.locator('link[rel="canonical"]').getAttribute("href"));
 	await expect(page.locator('meta[property="og:site_name"]')).toHaveAttribute("content", "Ervin Pangilinan");
+	// The tab and the search result add the role; the site name above stays bare.
+	await expect(page).toHaveTitle("Ervin Pangilinan, Full-stack Engineer");
 });
 
 test("the name and the hero results keep their spaces in the HTML", async ({ page }) => {
@@ -479,7 +481,7 @@ test("the page says, from the first line, that the work spans countries", async 
 	// Hero: a status line right above the name.
 	const status = page.locator("#welcome .hero-status");
 	// Present tense names the current team only: Sydney (HEQS) was the previous job.
-	await expect(status).toHaveText("Full-stack developer in Manila, remote for a team in Berlin");
+	await expect(status).toHaveText("Full-stack engineer in Manila, remote for a team in Berlin");
 	expect(await status.evaluate((el) => el.nextElementSibling?.tagName)).toBe("H1");
 	// The city it names is the current entry's (no invented offices).
 	await expect(page.locator("#experience .entry--current .location")).toContainText("Berlin");

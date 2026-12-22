@@ -34,7 +34,7 @@ export const projects: ProjectItem[] = [
                 year: "2025",
                 demo: "https://www.priceworth.com.au/",
                 image: priceworth,
-                imageAlt: "image of priceworth australian furniture e-commerce website",
+                imageAlt: "Priceworth Furniture storefront showing best-selling sofas, beds and wardrobes with prices",
         },
         {
                 title: "Paysera Timekeeping System",
@@ -56,7 +56,7 @@ export const projects: ProjectItem[] = [
                 ],
                 year: "2024 – 2025",
                 image: timekeeping,
-                imageAlt: "image of paysera timekeeping system",
+                imageAlt: "Paysera attendance list with each employee's time in, time out and total hours for the day",
         },
         {
                 title: "Fair Write (Gender Fair Revision)",
@@ -71,10 +71,9 @@ export const projects: ProjectItem[] = [
                         "spaCy",
                 ],
                 year: "2024 – 2025",
-                repo: "https://github.com/Fair-Write",
                 demo: "https://fairwrite.netlify.app/",
                 image: fairWrite,
-                imageAlt: "image of fair write a gender fair revision web application",
+                imageAlt: "Fair Write editor highlighting gendered words such as firemen, with a suggested replacement in the side panel",
         },
         {
                 title: "Ajapco Sales & Inventory System",
@@ -85,7 +84,7 @@ export const projects: ProjectItem[] = [
                 repo: "https://github.com/pangilinanervin22/inventory_react",
                 demo: "https://pangilinanervin22.github.io/inventory_react/",
                 image: DemoImageInventory,
-                imageAlt: "image of ajapco sales and inventory system",
+                imageAlt: "Ajapco dashboard with a stock alert, a monthly sales chart and a chart of popular products",
         },
         {
                 title: "GreenCycle Mobile App",
@@ -95,6 +94,6 @@ export const projects: ProjectItem[] = [
                 year: "2025",
                 repo: "https://github.com/pangilinanervin22/GreenCycle",
                 image: greenCycle,
-                imageAlt: "image of greencycle a recycling mobile app",
+                imageAlt: "GreenCycle app screens: recycling ideas, a recipe, liked posts and the admin dashboard",
         },
 ];

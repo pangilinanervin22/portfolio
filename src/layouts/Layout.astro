@@ -2,7 +2,7 @@
 import { Font } from "astro:assets";
 import BaseHead from "../components/BaseHead.astro";
 import Footer from "../components/Footer.astro";
-import { SITE_TITLE, SITE_DESCRIPTION } from "../consts";
+import { PAGE_TITLE, SITE_DESCRIPTION } from "../consts";
 
 import "../styles/global.css"; // Ensure global styles are imported
 import CustomCursor from "../components/CustomCursor.astro";
@@ -10,7 +10,7 @@ import CustomCursor from "../components/CustomCursor.astro";
 
 <html lang="en">
 	<head>
-		<BaseHead title={SITE_TITLE} description={SITE_DESCRIPTION} />
+		<BaseHead title={PAGE_TITLE} description={SITE_DESCRIPTION} />
 		<!-- Fonts API output: @font-face rules, metric-matched fallbacks, and a
 		     preload for the face that paints the hero name -->
 		<Font cssVariable="--font-outfit" preload />

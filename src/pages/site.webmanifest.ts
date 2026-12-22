@@ -10,7 +10,7 @@ export const GET: APIRoute = () => {
 	const manifest = {
 		name: `${SITE_TITLE} Portfolio`,
 		short_name: "Ervin P.",
-		description: "Personal portfolio of Ervin Pangilinan, full-stack developer.",
+		description: "Personal portfolio of Ervin Pangilinan, full-stack engineer.",
 		start_url: base,
 		scope: base,
 		display: "standalone",

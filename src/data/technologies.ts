@@ -56,7 +56,6 @@ export const skillTiers: SkillTier[] = [
 			"MongoDB",
 			"MySQL",
 			"Firebase",
-			"Salesforce",
 			"Twilio",
 			"C#",
 			"Unity",
