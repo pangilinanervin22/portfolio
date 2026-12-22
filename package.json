@@ -13,16 +13,16 @@
                 "format:check": "prettier --check 'src/**/*.{astro,ts,tsx,css}'"
         },
         "dependencies": {
-                "@astrojs/sitemap": "^3.7.3",
-                "astro": "^7.0.6"
+                "@astrojs/sitemap": "^3.7.8",
+                "astro": "^7.5.3"
         },
         "devDependencies": {
-                "@astrojs/check": "^0.9.9",
-                "@axe-core/playwright": "^4.13.0",
-                "@playwright/test": "^1.62.1",
-                "prettier": "^3.9.4",
-                "prettier-plugin-astro": "^0.14.1",
+                "@astrojs/check": "^0.9.12",
+                "@axe-core/playwright": "^4.14.1",
+                "@playwright/test": "^1.66.1",
+                "prettier": "^3.10.3",
+                "prettier-plugin-astro": "^1.1.2",
                 "typescript": "^6.0.3",
-                "vite": "^8.2.2"
+                "vite": "^8.4.5"
         }
 }
