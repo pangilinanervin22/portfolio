@@ -183,6 +183,18 @@ test("project screenshots are letterboxed, never stretched", async ({ page }) =>
 	for (const fit of fits) expect(fit).toBe("contain");
 });
 
+test("the project pictures in the grid all have the same height", async ({ page }) => {
+	await page.goto("./#projects");
+	const heights = await page.locator("#projects .plate:not(.plate--featured) .media").evaluateAll((els) =>
+		els.map((el) => {
+			const img = el.querySelector("img")!;
+			return (el.clientWidth * Number(img.getAttribute("height"))) / Number(img.getAttribute("width"));
+		})
+	);
+	expect(heights.length).toBeGreaterThan(1);
+	expect(Math.max(...heights) - Math.min(...heights)).toBeLessThan(1);
+});
+
 test("hatched ground shows above and below the project screenshots", async ({ page }) => {
 	await page.goto("./#projects");
 	const bands = await page.locator("#projects .plate:not(.plate--featured) .media").evaluateAll((els) =>
