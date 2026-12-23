@@ -1,8 +1,8 @@
-import DemoImageInventory from "../assets/projects/inventory.png";
 import timekeeping from "../assets/projects/timekeeping.png";
 import greenCycle from "../assets/projects/greenCycle.png";
 import fairWrite from "../assets/projects/fairwrite.png";
 import priceworth from "../assets/projects/priceworth.jpg";
+import reflair from "../assets/projects/reflair.jpg";
 
 export interface ProjectItem {
         title: string;
@@ -59,6 +59,17 @@ export const projects: ProjectItem[] = [
                 imageAlt: "Paysera attendance list with each employee's schedule, time in, time out and hours worked for the day",
         },
         {
+                title: "ReFlair Thrift Store",
+                description:
+                        "Started as a school project for a small thrift store. I later made my own version, redesigned it, and now use it to try new things in Next.js and React. Every piece exists only once, so checkout claims the whole bag in a single database transaction and two shoppers can never buy the same item. An admin side handles products, orders and customers.",
+                stack: ["Next.js", "React", "TypeScript", "Prisma", "MongoDB", "NextAuth", "Zod", "SCSS", "Vitest"],
+                year: "2023 – 2026",
+                repo: "https://github.com/pangilinanervin22/reflair_thrift_store",
+                demo: "https://reflair-thrift-store.vercel.app",
+                image: reflair,
+                imageAlt: "ReFlair home page: black and white thrift shop photos behind the words Unearth the hidden flair of timeless fashion",
+        },
+        {
                 title: "Fair Write (Gender Fair Revision)",
                 description:
                         "Group thesis project, a writing tool that flags biased terms and suggests inclusive alternatives in real time. I worked on the backend and NLP side: REST APIs, the bias-detection pipeline, and the LanguageTool + spaCy integration, tuned for concurrent requests. The live demo is still online.",
@@ -74,17 +85,6 @@ export const projects: ProjectItem[] = [
                 demo: "https://fairwrite.netlify.app/",
                 image: fairWrite,
                 imageAlt: "Fair Write editor highlighting gendered words such as firemen, with a suggested replacement in the side panel",
-        },
-        {
-                title: "Ajapco Sales & Inventory System",
-                description:
-                        "Freelance build for Ajapco, a Japanese sweets shop: a sales and inventory system with a reporting dashboard (monthly sales, stock alerts, best-selling products) plus product, stock, sales, and employee management. Built solo, front to back.",
-                stack: ["React", "Zustand", "React Hook Form", "Node.js", "Express", "MySQL"],
-                year: "2023",
-                repo: "https://github.com/pangilinanervin22/inventory_react",
-                demo: "https://pangilinanervin22.github.io/inventory_react/",
-                image: DemoImageInventory,
-                imageAlt: "Ajapco dashboard with the month's sales, the number of available products and a chart of the last six months",
         },
         {
                 title: "GreenCycle Mobile App",
