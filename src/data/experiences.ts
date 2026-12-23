@@ -76,9 +76,10 @@ export const experiences: ExperienceItem[] = [
 		logoAlt: "FiveTwenty IT Services company logo",
 		period: "Jun 2024 – Jun 2025",
 		location: "Alabang, Muntinlupa, hybrid (started as IT Intern, on-site)",
-		summary: "Built enterprise-grade applications end-to-end; started as IT intern, transitioned to full-stack.",
+		summary: "Built enterprise-grade applications end-to-end; started as an IT intern and was promoted to full-stack developer.",
 		highlights: [
 			"Engineered enterprise apps in TypeScript, React, Express, and PostgreSQL; containerized with Docker on DigitalOcean",
+			"Contributed to several other company projects alongside Paysera, including ones led by other developers",
 			"Introduced E2E testing with Playwright + Jest, reducing regression bugs and improving reliability",
 			"Active in Agile workflow: sprint planning, debugging, QA, and code reviews",
 			"Provided basic IT troubleshooting (hardware, software, network) during the intern period",
