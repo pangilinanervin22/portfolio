@@ -53,7 +53,7 @@ export const experiences: ExperienceItem[] = [
 		highlights: [
 			"Migrated legacy Pages Router to App Router: 30%+ faster page loads and improved Core Web Vitals",
 			"Cut cloud costs ~45% with CDN-based asset caching and SSR strategies",
-			"Technical SEO and dynamic sitemaps drove ~2,000+ additional organic page visits",
+			"Technical SEO and dynamic sitemaps drove ~2,000+ additional organic page visits per month",
 			"CI/CD pipelines via GitHub Actions across Vercel, Heroku, AWS, and Azure",
 			"Cross-functional collaboration with IT, marketing, SEO, and sales on UI/UX and production design",
 		],
