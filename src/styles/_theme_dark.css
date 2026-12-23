@@ -29,7 +29,9 @@
     --color-surface-alt: #21211f;
     --color-surface-muted: #292927;
     --color-border: rgba(245, 244, 240, 0.16);
-    --color-background-blur: rgba(17, 17, 16, 0.86);
+    /* The sheet as it is seen, grain included, so the nav blends into it */
+    --color-paper: #181817;
+    --color-background-blur: rgba(24, 24, 23, 0.86);
 
     /* Primary / semantic (inverted vs light theme) */
     --color-primary: #f5f4f0;

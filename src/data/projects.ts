@@ -56,7 +56,7 @@ export const projects: ProjectItem[] = [
                 ],
                 year: "2024 – 2025",
                 image: timekeeping,
-                imageAlt: "Paysera attendance list with each employee's time in, time out and total hours for the day",
+                imageAlt: "Paysera attendance list with each employee's schedule, time in, time out and hours worked for the day",
         },
         {
                 title: "Fair Write (Gender Fair Revision)",
@@ -84,7 +84,7 @@ export const projects: ProjectItem[] = [
                 repo: "https://github.com/pangilinanervin22/inventory_react",
                 demo: "https://pangilinanervin22.github.io/inventory_react/",
                 image: DemoImageInventory,
-                imageAlt: "Ajapco dashboard with a stock alert, a monthly sales chart and a chart of popular products",
+                imageAlt: "Ajapco dashboard with the month's sales, the number of available products and a chart of the last six months",
         },
         {
                 title: "GreenCycle Mobile App",

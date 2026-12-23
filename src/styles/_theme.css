@@ -5,8 +5,10 @@
     --color-surface: #ffffff;
     --color-surface-alt: #f5f3f0;
     --color-surface-muted: #eeece9;
-    --color-border: #eeeeee;
-    --color-background-blur: rgba(250, 248, 246, 0.8);
+    --color-border: #d2cfca; /* 1.5:1 on the sheet, the same strength as the dark theme's rules */
+    /* The sheet as it is seen, grain included, so the nav blends into it */
+    --color-paper: #f2f0ee;
+    --color-background-blur: rgba(242, 240, 238, 0.8);
 
     /* Grayscale scale (monochrome depth) */
     --gray-0: #ffffff;

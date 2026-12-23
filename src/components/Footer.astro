@@ -339,6 +339,42 @@ const buildDate = updatedAt.toLocaleDateString("en-US", {
 		border-radius: var(--radius-sm);
 	}
 
+	/* Fingers get 44px targets; the type and its spacing stay as they were */
+	@media (max-width: 768px), (pointer: coarse) {
+		.cta-secondary {
+			row-gap: 0.25rem;
+		}
+
+		.cta-copy,
+		.cta-link,
+		.top-btn {
+			min-height: 44px;
+		}
+
+		.cta-link {
+			display: inline-flex;
+			align-items: center;
+		}
+
+		.cta-links {
+			gap: 0.4rem;
+			margin-left: -0.5rem;
+		}
+
+		.cta-link {
+			padding-inline: 0.5rem;
+		}
+
+		.top-btn {
+			margin-bottom: -12px;
+		}
+
+		/* the label sits mid-target, so its underline follows it there */
+		.top-btn::after {
+			bottom: 11px;
+		}
+	}
+
 	@media (prefers-reduced-motion: reduce) {
 		.top-btn::after,
 		.cta-mail,

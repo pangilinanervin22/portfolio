@@ -89,8 +89,12 @@ import SwitchTheme from "./SwitchTheme.astro";
 		border: none;
 		color: inherit;
 		cursor: pointer;
-		padding: 6px;
-		margin-left: 12px;
+		/* A 44px target; the negative margins keep the bar's height and the
+		   icon's place in it as they were */
+		width: 44px;
+		height: 44px;
+		padding: 0;
+		margin: -5px -5px -5px 12px;
 		align-items: center;
 		justify-content: center;
 	}
@@ -168,7 +172,7 @@ import SwitchTheme from "./SwitchTheme.astro";
 			align-items: stretch;
 			gap: 0;
 			padding: 0.5rem 0 1rem;
-			background: var(--color-background);
+			background: var(--color-paper);
 			border-bottom: 1px solid var(--color-border);
 			box-shadow: 0 12px 24px var(--color-shadow);
 			z-index: 10;

@@ -105,6 +105,11 @@
     transition: opacity 0.15s ease;
 }
 
+.cursor-frame.is-label-above .cursor-dims {
+    top: auto;
+    bottom: calc(100% + 7px);
+}
+
 .cursor-frame.is-locked .cursor-dims {
     opacity: 1;
 }

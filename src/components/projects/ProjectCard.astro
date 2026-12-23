@@ -11,31 +11,54 @@ interface Props {
 }
 const { project: p, index: i, featured = false } = Astro.props as Props;
 const plate = String(i + 1).padStart(2, "0");
+
+// The screenshot opens whatever the first button below it opens. A project
+// with neither link keeps a plain picture that does not act like one.
+const href = p.demo ?? p.repo;
+const Frame = href ? "a" : "div";
+const frameAttrs = href
+	? {
+			href,
+			target: "_blank",
+			rel: "noopener noreferrer",
+			// The same link follows as a labelled button, so keep one tab stop
+			tabindex: -1,
+			"data-cursor-label": p.demo ? "Live site" : "GitHub",
+			// The plate's caption row sits right under the picture
+			"data-cursor-label-above": "",
+		}
+	: {};
+
+// Up to the file's own width, so a tight crop is never served smaller than it is
+const maxWidth = Math.min(p.image?.width ?? 0, 1200);
+const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 ---
 
 <li class={`plate${featured ? " plate--featured" : ""}`} data-reveal>
 	<article class="plate-inner" aria-labelledby={`proj-${i}-title`}>
 		{
 			p.image && (
-				<figure class="media" data-cursor>
-					<Image
-						src={p.image}
-						widths={[480, 768, 1200].filter((w) => w <= p.image!.width)}
-						sizes={
-							featured
-								? "(min-width: 1024px) 660px, (min-width: 768px) 90vw, 100vw"
-								: "(min-width: 768px) 45vw, 100vw"
-						}
-						format="webp"
-						quality={80}
-						alt={
-							p.imageAlt ||
-							`${p.title} - screenshot showcasing the ${p.stack.join(", ")} stack`
-						}
-						loading="lazy"
-						decoding="async"
-						data-develop
-					/>
+				<figure class={`media${href ? " media--link" : ""}`}>
+					<Frame class="media-frame" {...frameAttrs}>
+						<Image
+							src={p.image}
+							widths={widths}
+							sizes={
+								featured
+									? "(min-width: 1024px) 660px, (min-width: 768px) 90vw, 100vw"
+									: "(min-width: 768px) 45vw, 100vw"
+							}
+							format="webp"
+							quality={80}
+							alt={
+								p.imageAlt ||
+								`${p.title} - screenshot showcasing the ${p.stack.join(", ")} stack`
+							}
+							loading="lazy"
+							decoding="async"
+							data-develop
+						/>
+					</Frame>
 					<figcaption class="visually-hidden">{p.imageAlt || p.title}</figcaption>
 				</figure>
 			)
@@ -115,11 +138,12 @@ const plate = String(i + 1).padStart(2, "0");
 		}
 	}
 
-	/* Hatching fills whatever the letterboxed screenshot leaves empty, the
-	   way a draughtsman hatches a cut surface rather than leaving it blank */
+	/* The frame is taller than the 16:9 picture on purpose: a band of hatching
+	   shows above and below it, the way a draughtsman hatches a cut surface
+	   rather than leaving it blank. The owner wants these lines, keep them. */
 	.media {
 		position: relative;
-		aspect-ratio: 16/9;
+		aspect-ratio: 16/10.8;
 		width: 100%;
 		margin: 0;
 		overflow: hidden;
@@ -132,12 +156,23 @@ const plate = String(i + 1).padStart(2, "0");
 		transition: border-color 0.25s ease;
 	}
 
+	/* The featured screenshot is 16:10, so its frame is taller again */
+	.plate--featured .media {
+		aspect-ratio: 16/11.8;
+	}
+
 	@media (min-width: 1024px) {
 		.plate--featured .media {
 			aspect-ratio: auto;
 			height: 100%;
 			min-height: 320px;
 		}
+	}
+
+	.media-frame {
+		display: block;
+		width: 100%;
+		height: 100%;
 	}
 
 	.media img {
@@ -150,7 +185,7 @@ const plate = String(i + 1).padStart(2, "0");
 	}
 
 	@media (hover: hover) {
-		.plate-inner:hover .media {
+		.media--link:hover {
 			border-color: var(--color-text-primary);
 		}
 	}

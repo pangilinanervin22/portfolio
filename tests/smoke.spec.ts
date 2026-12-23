@@ -183,6 +183,112 @@ test("project screenshots are letterboxed, never stretched", async ({ page }) =>
 	for (const fit of fits) expect(fit).toBe("contain");
 });
 
+test("hatched ground shows above and below the project screenshots", async ({ page }) => {
+	await page.goto("./#projects");
+	const bands = await page.locator("#projects .plate:not(.plate--featured) .media").evaluateAll((els) =>
+		els.map((el) => {
+			const img = el.querySelector("img")!;
+			// attributes, not naturalWidth: they are there before the lazy image loads
+			const picture = (el.clientWidth * Number(img.getAttribute("height"))) / Number(img.getAttribute("width"));
+			return {
+				band: (el.clientHeight - picture) / 2,
+				hatched: getComputedStyle(el).backgroundImage.includes("repeating-linear-gradient"),
+			};
+		})
+	);
+	expect(bands.length).toBeGreaterThan(0);
+	for (const b of bands) {
+		expect(b.hatched).toBe(true);
+		expect(b.band).toBeGreaterThan(12);
+	}
+});
+
+test("a screenshot opens its project, and one without a link does not act like one", async ({ page }) => {
+	await page.goto("./#projects");
+	const plates = await page.locator("#projects .plate").evaluateAll((els) =>
+		els.map((el) => ({
+			title: el.querySelector("h3")?.textContent?.trim(),
+			shot: el.querySelector<HTMLAnchorElement>(".media a")?.href ?? null,
+			button: el.querySelector<HTMLAnchorElement>(".links a")?.href ?? null,
+			locksCursor: Boolean(el.querySelector(".media [data-cursor], .media[data-cursor]")),
+		}))
+	);
+	expect(plates.length).toBeGreaterThan(0);
+	for (const p of plates) {
+		expect(p.shot, p.title).toBe(p.button);
+		expect(p.locksCursor, p.title).toBe(false);
+	}
+	// Both kinds exist today: linked plates, and Paysera, which has nothing to open
+	expect(plates.some((p) => p.shot)).toBe(true);
+	expect(plates.some((p) => !p.shot)).toBe(true);
+});
+
+test("the cursor's label on a screenshot stays clear of the caption under it", async ({ page, isMobile }) => {
+	test.skip(isMobile, "no custom cursor on touch devices");
+	await page.goto("./");
+	await expect(page.locator("html")).toHaveClass(/has-custom-cursor/);
+	const plate = page.locator("#projects .plate:has(.media a)").nth(1);
+	await plate.scrollIntoViewIfNeeded();
+	await plate.locator(".media a").hover();
+	const label = page.locator(".cursor-dims");
+	await expect(label).toHaveText("Live site");
+	// Polled: the frame eases onto its target
+	await expect
+		.poll(async () => {
+			const l = await label.boundingBox();
+			const m = await plate.locator(".media").boundingBox();
+			return l && m ? l.y + l.height <= m.y : false;
+		})
+		.toBe(true);
+});
+
+test("the grain lies on the paper, under the text and pictures", async ({ page }) => {
+	await page.goto("./");
+	expect(await page.evaluate(() => getComputedStyle(document.body, "::after").zIndex)).toBe("-1");
+});
+
+for (const theme of ["light", "dark"] as const) {
+	test(`hairline rules can be seen on the ${theme} sheet`, async ({ page }) => {
+		await page.addInitScript((t) => localStorage.setItem("theme", t), theme);
+		await page.goto("./");
+		await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
+		const ratio = await page.evaluate(() => {
+			// Paint the rule over the sheet and read the pixels, so alpha counts
+			const root = getComputedStyle(document.documentElement);
+			const ctx = document.createElement("canvas").getContext("2d")!;
+			const luminance = (...layers: string[]) => {
+				for (const c of layers) {
+					ctx.fillStyle = root.getPropertyValue(c);
+					ctx.fillRect(0, 0, 1, 1);
+				}
+				const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => {
+					const s = v / 255;
+					return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+				});
+				return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+			};
+			const sheet = luminance("--color-background");
+			const rule = luminance("--color-background", "--color-border");
+			return (Math.max(sheet, rule) + 0.05) / (Math.min(sheet, rule) + 0.05);
+		});
+		expect(ratio).toBeGreaterThan(1.4);
+	});
+}
+
+test("the menu button and the contact links are big enough for a finger", async ({ page, isMobile }) => {
+	test.skip(!isMobile, "touch sizes apply to small screens and coarse pointers");
+	await page.goto("./");
+	await expect(page.getByRole("button", { name: "Copy address" })).toBeVisible();
+	const targets = page.locator(".menu-btn, .cta-copy, .cta-link, .top-btn");
+	await expect(targets).toHaveCount(6);
+	for (const t of await targets.all()) {
+		const box = await t.boundingBox();
+		const name = await t.evaluate((el) => el.className);
+		expect(box?.height, name).toBeGreaterThanOrEqual(44);
+		expect(box?.width, name).toBeGreaterThanOrEqual(44);
+	}
+});
+
 test("custom cursor activates only for fine pointers", async ({ page, isMobile }) => {
 	await page.goto("./");
 	const html = page.locator("html");

@@ -23,7 +23,8 @@ import "../styles/CustomCursor.css";
         const LERP = 0.22;
 
         // Native interactive elements, plus anything opting in via data-cursor.
-        // data-cursor-label="…" replaces the W×H readout with a custom annotation.
+        // data-cursor-label="…" replaces the W×H readout with a custom annotation;
+        // data-cursor-label-above sets it over the target where text sits right below.
         const INTERACTIVE = 'a, button, [role="button"], label, input, summary, [data-cursor]';
 
         const start = () => {
@@ -64,6 +65,10 @@ import "../styles/CustomCursor.css";
                         if (target !== locked) {
                                 locked = target;
                                 frame.classList.toggle("is-locked", Boolean(target));
+                                frame.classList.toggle(
+                                        "is-label-above",
+                                        Boolean(target?.hasAttribute("data-cursor-label-above"))
+                                );
                         }
                 });
 
