@@ -42,7 +42,7 @@ export const projects: ProjectItem[] = [
                         "Built at FiveTwenty: led most of the development of a corporate timekeeping platform used by 40+ employees, and built almost all of its backend (role-based access, audit logging, API design, Redis caching). Also worked on the frontend and DevOps, including Jest, Supertest and Playwright coverage plus Docker on DigitalOcean with CI/CD. FiveTwenty uses it today.",
                 stack: [
                         "React",
-                        "ShadCN",
+                        "shadcn/ui",
                         "Express",
                         "Prisma",
                         "PostgreSQL",
@@ -76,7 +76,7 @@ export const projects: ProjectItem[] = [
                 stack: [
                         "Svelte",
                         "Tailwind",
-                        "Prosemirror",
+                        "ProseMirror",
                         "FastAPI",
                         "LanguageTool",
                         "spaCy",

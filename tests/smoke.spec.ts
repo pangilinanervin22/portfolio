@@ -700,7 +700,7 @@ test("experience entries lead with the employer and show every highlight", async
 	await expect(entries).toHaveCount(4);
 	await expect(entries.nth(0).locator("h3")).toHaveText("Cosmic Society");
 	await expect(entries.nth(1).locator("h3")).toHaveText("HEQS Group");
-	await expect(entries.nth(0).locator(".role")).toHaveText("Full Stack Engineer");
+	await expect(entries.nth(0).locator(".role")).toHaveText("Full-stack Engineer");
 
 	// Logos stay in full colour on their plates, above the employer name: the owner
 	// rejected an ink-drawn (grayscale, inverted in the dark theme) treatment in the rail.

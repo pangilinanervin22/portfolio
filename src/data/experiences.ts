@@ -16,7 +16,7 @@ export interface ExperienceItem {
 
 export const experiences: ExperienceItem[] = [
 	{
-		role: "Full Stack Engineer",
+		role: "Full-stack Engineer",
 		company: "Cosmic Society",
 		logo: cosmicSocietyLogo,
 		logoAlt: "Cosmic Society company logo",
