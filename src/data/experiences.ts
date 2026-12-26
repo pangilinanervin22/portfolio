@@ -47,7 +47,7 @@ export const experiences: ExperienceItem[] = [
 		company: "HEQS Group",
 		logo: heqsLogo,
 		logoAlt: "HEQS Group company logo",
-		period: "Aug 2025 – Feb 2026",
+		period: "Sep 2025 – Mar 2026",
 		location: "Sydney, Australia, remote",
 		summary: "Built and optimized production web applications across TypeScript, Next.js, NestJS, and Laravel.",
 		highlights: [
