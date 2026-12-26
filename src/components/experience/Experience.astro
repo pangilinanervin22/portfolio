@@ -93,6 +93,7 @@ import { experiences } from "../../data/experiences";
 	}
 
 	.ledger {
+		position: relative;
 		list-style: none;
 		margin: 0;
 		padding: 0;
@@ -100,7 +101,31 @@ import { experiences } from "../../data/experiences";
 		flex-direction: column;
 	}
 
+	/* The timeline: a faint rule from the first square to the last, and the same
+	   rule in ink over it, drawn down as the page is read. The script below
+	   measures it and adds .is-lined; without script the squares stand alone. */
+	.ledger.is-lined::before,
+	.ledger.is-lined::after {
+		content: "";
+		position: absolute;
+		z-index: 0;
+		left: var(--line-x);
+		top: var(--line-top);
+		width: 1px;
+		height: var(--line-length);
+		background: var(--color-border);
+		pointer-events: none;
+	}
+
+	.ledger.is-lined::after {
+		background: var(--color-text-primary);
+		transform: scaleY(var(--line-drawn, 0));
+		transform-origin: top;
+	}
+
 	.entry {
+		position: relative;
+		z-index: 1;
 		border-top: 1px solid var(--color-border);
 	}
 
@@ -118,12 +143,13 @@ import { experiences } from "../../data/experiences";
 	/* No hover tint: an entry is not a link, so it does not act like one */
 	@media (min-width: 850px) {
 		.entry-grid {
-			grid-template-columns: 168px minmax(0, 1fr);
+			grid-template-columns: 184px minmax(0, 1fr);
 			padding: 2.5rem 0;
 		}
 	}
 
-	/* Left rail: chronology, the dates carry the timeline order */
+	/* Left rail: chronology. The date sits beside its square, never under it,
+	   so the timeline has a clear path down. */
 	.entry-when {
 		display: flex;
 		align-items: center;
@@ -133,14 +159,13 @@ import { experiences } from "../../data/experiences";
 
 	@media (min-width: 850px) {
 		.entry-when {
-			flex-direction: column;
-			align-items: flex-start;
-			gap: 0.7rem;
-			padding-top: 0.15rem;
+			align-self: start;
+			flex-wrap: nowrap;
 		}
 	}
 
-	/* Ruler-tick marker: filled for the current role, hollow for past ones */
+	/* Ruler-tick marker: filled for the current role, hollow for past ones.
+	   Once the timeline runs, each fills as the line reaches it. */
 	.entry-tick {
 		flex: none;
 		width: 9px;
@@ -153,6 +178,34 @@ import { experiences } from "../../data/experiences";
 	.entry--current .entry-tick {
 		background: var(--color-text-primary);
 		border-color: var(--color-text-primary);
+	}
+
+	.ledger.is-lined .entry-tick {
+		background: var(--color-paper);
+		border-color: var(--color-text-muted);
+		transition:
+			background-color 0.3s ease,
+			border-color 0.3s ease;
+	}
+
+	.ledger.is-lined .entry-tick.is-reached {
+		background: var(--color-text-primary);
+		border-color: var(--color-text-primary);
+	}
+
+	/* One column: the squares and the line hang in the page margin, so the
+	   text keeps its full width */
+	@media (max-width: 849.98px) {
+		.entry-tick {
+			position: absolute;
+			left: -18px;
+		}
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.ledger.is-lined .entry-tick {
+			transition: none;
+		}
 	}
 
 	.entry-period {
@@ -284,3 +337,84 @@ import { experiences } from "../../data/experiences";
 	}
 
 </style>
+
+<script>
+	// The timeline follows the reading line, 62% down the screen: it is drawn as
+	// far as the page has been read and never taken back, and each square fills
+	// as the line reaches it. With reduced motion it is simply there, complete.
+	const ledger = document.querySelector<HTMLElement>("#experience .ledger");
+	const ticks = Array.from(ledger?.querySelectorAll<HTMLElement>(".entry-tick") ?? []);
+
+	if (ledger && ticks.length > 1) {
+		const READING_LINE = 0.62;
+		const EASE = 110; // ms; how closely the line follows a jump in the scroll
+		const still = matchMedia("(prefers-reduced-motion: reduce)");
+		let top = 0; // first square's centre, from the top of the ledger
+		let length = 1; // from there to the last square's centre
+		let stops: number[] = []; // each square along the line, 0 to 1
+		let started = false;
+		let drawn = 0;
+		let goal = 0;
+		let frame = 0;
+		let last = 0;
+
+		const paint = () => {
+			ledger.style.setProperty("--line-drawn", String(drawn));
+			ticks.forEach((tick, i) =>
+				tick.classList.toggle("is-reached", started && drawn >= stops[i] - 0.0005),
+			);
+		};
+
+		const step = (now: number) => {
+			const elapsed = Math.min(now - last, 50);
+			last = now;
+			drawn += (goal - drawn) * (1 - Math.exp(-elapsed / EASE));
+			if ((goal - drawn) * length < 0.4) drawn = goal;
+			paint();
+			frame = drawn === goal ? 0 : requestAnimationFrame(step);
+		};
+
+		const follow = () => {
+			if (still.matches) {
+				started = true;
+				drawn = goal = 1;
+				paint();
+				return;
+			}
+			const read = innerHeight * READING_LINE - (ledger.getBoundingClientRect().top + top);
+			if (read < 0 && !started) return;
+			const next = Math.max(goal, Math.min(read / length, 1));
+			if (started && next === goal) return;
+			started = true;
+			goal = next;
+			if (!frame) {
+				last = performance.now();
+				frame = requestAnimationFrame(step);
+			}
+		};
+
+		// Offsets, not rects: an entry is still shifted while it fades in
+		const measure = () => {
+			const centres = ticks.map((tick) => {
+				const entry = tick.closest<HTMLElement>(".entry");
+				return (entry?.offsetTop ?? 0) + tick.offsetTop + tick.offsetHeight / 2;
+			});
+			const first = ticks[0];
+			const x = (first.closest<HTMLElement>(".entry")?.offsetLeft ?? 0) + first.offsetLeft;
+			top = centres[0];
+			length = Math.max(centres[centres.length - 1] - top, 1);
+			stops = centres.map((y) => (y - top) / length);
+			ledger.style.setProperty("--line-x", `${x + (first.offsetWidth - 1) / 2}px`);
+			ledger.style.setProperty("--line-top", `${top}px`);
+			ledger.style.setProperty("--line-length", `${length}px`);
+			paint();
+			follow();
+		};
+
+		ledger.classList.add("is-lined");
+		new ResizeObserver(measure).observe(ledger);
+		addEventListener("scroll", follow, { passive: true });
+		still.addEventListener("change", follow);
+		measure();
+	}
+</script>

@@ -38,7 +38,7 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 	<article class="plate-inner" aria-labelledby={`proj-${i}-title`}>
 		{
 			p.image && (
-				<figure class={`media${href ? " media--link" : ""}`}>
+				<figure class={`media${href ? " media--link" : ""}`} data-hatch>
 					<Frame class="media-frame" {...frameAttrs}>
 						<Image
 							src={p.image}
@@ -148,12 +148,50 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 		margin: 0;
 		overflow: hidden;
 		border: 1px solid var(--color-border);
+		transition: border-color 0.25s ease;
+	}
+
+	@property --hatch {
+		syntax: "<percentage>";
+		inherits: false;
+		initial-value: 100%;
+	}
+
+	/* The hatching is drawn before the picture. The mask's edge runs almost
+	   along the lines, so each stroke goes down from its lower left end to its
+	   upper right one, a few at a time, in full ink, then settles to a third.
+	   Projects.astro adds .is-waiting to plates below the fold and takes it off
+	   when they are in view; without script the lines are simply there. */
+	.media::before {
+		content: "";
+		position: absolute;
+		inset: 0;
+		--hatch: 100%;
 		background-image: repeating-linear-gradient(
 			-45deg,
 			var(--color-hatch) 0 1px,
 			transparent 1px 9px
 		);
-		transition: border-color 0.25s ease;
+		-webkit-mask-image: linear-gradient(122deg, #000 var(--hatch), transparent var(--hatch));
+		mask-image: linear-gradient(122deg, #000 var(--hatch), transparent var(--hatch));
+		opacity: 0.3333;
+		transition:
+			--hatch 0.8s cubic-bezier(0.4, 0.1, 0.5, 1) var(--hatch-delay, 0ms),
+			opacity 0.6s ease calc(var(--hatch-delay, 0ms) + 0.8s);
+	}
+
+	.media.is-waiting::before {
+		--hatch: 0%;
+		opacity: 1;
+	}
+
+	/* Then the picture develops over it */
+	.media [data-develop] {
+		transition: clip-path 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) calc(var(--hatch-delay, 0ms) + 0.6s);
+	}
+
+	.media.is-waiting [data-develop] {
+		clip-path: inset(0 0 100% 0);
 	}
 
 	/* The featured screenshot is 16:10, so its frame is taller again */
@@ -170,6 +208,7 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 	}
 
 	.media-frame {
+		position: relative;
 		display: block;
 		width: 100%;
 		height: 100%;
@@ -299,6 +338,8 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 
 	@media (prefers-reduced-motion: reduce) {
 		.media,
+		.media::before,
+		.media [data-develop],
 		.link {
 			transition: none;
 		}

@@ -131,6 +131,52 @@ test("theme toggle flips the theme, persists it, and keeps theme-color in sync",
 	expect(problems).toEqual([]);
 });
 
+test("the theme switch draws the new sheet across the old one, behind a line", async ({ page }) => {
+	const problems = watchForProblems(page);
+	await page.goto("./");
+	const html = page.locator("html");
+	const before = await html.getAttribute("data-theme");
+	const after = before === "dark" ? "light" : "dark";
+	const click = () => page.evaluate(() => document.querySelector<HTMLElement>("[data-theme-toggle]")!.click());
+
+	await click();
+	await expect
+		.poll(() =>
+			page.evaluate(() =>
+				document
+					.getAnimations()
+					.map((a) => (a as CSSAnimation).animationName)
+					.filter((name) => name?.startsWith("wipe-"))
+					.sort(),
+			),
+		)
+		.toEqual(["wipe-line", "wipe-sheet"]);
+	await expect(html).toHaveAttribute("data-theme", after);
+	// Nothing is left behind once the line has crossed.
+	await expect(html).not.toHaveClass(/is-wiping/);
+	await expect(page.locator(".wipe-line")).toBeHidden();
+
+	// Two quick clicks cancel out, and the saved choice agrees with the page.
+	await page.evaluate(() => {
+		const toggle = document.querySelector<HTMLElement>("[data-theme-toggle]")!;
+		toggle.click();
+		toggle.click();
+	});
+	await expect(html).not.toHaveClass(/is-wiping/);
+	await expect(html).toHaveAttribute("data-theme", after);
+	expect(await page.evaluate(() => localStorage.getItem("theme"))).toBe(after);
+
+	// Reduced motion: the theme changes at once, with no wipe.
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	const state = await page.evaluate(() => {
+		document.querySelector<HTMLElement>("[data-theme-toggle]")!.click();
+		const root = document.documentElement;
+		return { theme: root.dataset.theme, wiping: root.classList.contains("is-wiping") };
+	});
+	expect(state).toEqual({ theme: before, wiping: false });
+	expect(problems).toEqual([]);
+});
+
 test("the tab icon follows the site's theme", async ({ page, isMobile }) => {
 	// Light sheet: the ink stamp. Dark sheet: the inverse, so it stays visible on a
 	// dark tab strip. It is picked before paint and swapped by the toggle.
@@ -204,7 +250,7 @@ test("hatched ground shows above and below the project screenshots", async ({ pa
 			const picture = (el.clientWidth * Number(img.getAttribute("height"))) / Number(img.getAttribute("width"));
 			return {
 				band: (el.clientHeight - picture) / 2,
-				hatched: getComputedStyle(el).backgroundImage.includes("repeating-linear-gradient"),
+				hatched: getComputedStyle(el, "::before").backgroundImage.includes("repeating-linear-gradient"),
 			};
 		})
 	);
@@ -213,6 +259,34 @@ test("hatched ground shows above and below the project screenshots", async ({ pa
 		expect(b.hatched).toBe(true);
 		expect(b.band).toBeGreaterThan(12);
 	}
+});
+
+test("a plate's hatching is drawn before its picture, once it is in view", async ({ page }) => {
+	await page.goto("./");
+	const frame = page.locator("#projects .media").nth(1);
+	const drawn = () => frame.evaluate((el) => parseFloat(getComputedStyle(el, "::before").getPropertyValue("--hatch")));
+	const picture = () => frame.locator("img").evaluate((el) => getComputedStyle(el).clipPath);
+	await expect(frame).toHaveClass(/is-waiting/);
+	await expect.poll(drawn).toBe(0);
+	await expect.poll(picture).toContain("100%");
+
+	// Read frame by frame in the page: the lines are done while the picture is still coming in.
+	await frame.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+	const pictureLeft = await frame.evaluate(async (el) => {
+		const img = el.querySelector("img")!;
+		const end = performance.now() + 10_000;
+		while (performance.now() < end) {
+			await new Promise((r) => requestAnimationFrame(r));
+			if (parseFloat(getComputedStyle(el, "::before").getPropertyValue("--hatch")) >= 100) {
+				return getComputedStyle(img).clipPath;
+			}
+		}
+		return "the hatching never finished";
+	});
+	expect(pictureLeft).toMatch(/%/);
+	await expect(frame).not.toHaveClass(/is-waiting/);
+	await expect.poll(picture).toBe("inset(0px)");
+	await expect.poll(() => frame.evaluate((el) => Number(getComputedStyle(el, "::before").opacity))).toBeCloseTo(1 / 3, 2);
 });
 
 test("a screenshot opens its project, and one without a link does not act like one", async ({ page }) => {
@@ -643,6 +717,50 @@ test("experience entries lead with the employer and show every highlight", async
 	await expect(entries.nth(1).locator(".highlights > li:visible")).toHaveCount(5);
 });
 
+test("the experience line is drawn as the page is read, and stays drawn", async ({ page }) => {
+	await page.goto("./");
+	const ledger = page.locator("#experience .ledger");
+	const reached = ledger.locator(".entry-tick.is-reached");
+	await expect(ledger).toHaveClass(/is-lined/);
+	await expect(reached).toHaveCount(0);
+
+	const readTo = (n: number) =>
+		ledger.evaluate((el, i) => {
+			const tick = el.querySelectorAll(".entry-tick")[i].getBoundingClientRect();
+			scrollBy({ top: tick.top - innerHeight / 2, behavior: "instant" });
+		}, n);
+	await readTo(1);
+	await expect(reached).toHaveCount(2);
+	await readTo(3);
+	await expect(reached).toHaveCount(4);
+	await expect.poll(() => ledger.evaluate((el) => el.style.getPropertyValue("--line-drawn"))).toBe("1");
+	await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+	await page.waitForTimeout(300);
+	await expect(reached).toHaveCount(4);
+});
+
+test("the experience line runs through every square and clear of the text", async ({ page }) => {
+	await page.goto("./");
+	for (const width of [360, 768, 850, 1280]) {
+		await page.setViewportSize({ width, height: 800 });
+		const read = () =>
+			page.locator("#experience .ledger").evaluate((el) => {
+				const box = el.getBoundingClientRect();
+				const line = getComputedStyle(el, "::after");
+				const x = box.left + parseFloat(line.left) + 0.5;
+				const ticks = [...el.querySelectorAll(".entry-tick")].map((t) => t.getBoundingClientRect());
+				const text = [...el.querySelectorAll(".entry-period, .entry-body")].map((t) => t.getBoundingClientRect().left);
+				return {
+					centred: Math.max(...ticks.map((t) => Math.abs(t.left + t.width / 2 - x))) < 0.75,
+					onScreen: Math.min(...ticks.map((t) => t.left)) >= 2,
+					clearOfText: Math.min(...text) - x > 8,
+				};
+			});
+		// Polled: the line is measured again after a resize
+		await expect.poll(read, `at ${width}px`).toEqual({ centred: true, onScreen: true, clearOfText: true });
+	}
+});
+
 test("About lists what I build as ruled rows and keeps what I'm exploring", async ({ page }) => {
 	await page.goto("./");
 	const about = page.locator("#introduction");
@@ -683,7 +801,8 @@ test("sheets draw in once as they scroll into view", async ({ page }) => {
 test("with reduced motion nothing waits and the figures are final at once", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("./");
-	await expect(page.locator(".reveal-pending")).toHaveCount(0);
+	await expect(page.locator(".reveal-pending, .is-waiting")).toHaveCount(0);
+	await expect(page.locator("#experience .entry-tick.is-reached")).toHaveCount(4);
 	expect(await page.locator("#welcome .results .fig").allTextContents()).toEqual(["~45%", "30%+", "~2,000+"]);
 });
 

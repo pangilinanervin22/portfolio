@@ -51,3 +51,92 @@ html[data-theme="dark"] .theme-toggle .theme-icon--sun {
         transition: none;
     }
 }
+
+/* Theme wipe: the new sheet is drawn over the old one from left to right, a
+   thin line running just ahead of its edge. SwitchTheme.astro puts .is-wiping
+   on <html> only while the view transition runs. */
+.wipe-line {
+    display: none;
+}
+
+html.is-wiping .wipe-line {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 2px;
+    height: 100vh;
+    /* The new sheet's paper: always the opposite of the old sheet it crosses */
+    background: var(--color-background);
+    pointer-events: none;
+    view-transition-name: wipe-line;
+}
+
+/* The drafting cursor keeps following the pointer above both sheets */
+html.is-wiping .cursor-cross {
+    view-transition-name: cursor-cross;
+}
+
+html.is-wiping .cursor-frame {
+    view-transition-name: cursor-frame;
+}
+
+/* Colours land at once on the new sheet, so the line is the only transition.
+   Drawings already under way (reveals, hatching) keep their pace. */
+html.is-wiping :not([data-reveal], [data-draw], [data-develop], [data-hatch]),
+html.is-wiping :not([data-hatch])::before,
+html.is-wiping ::after {
+    transition-duration: 0s !important;
+}
+
+html.is-wiping::view-transition {
+    pointer-events: none;
+}
+
+html.is-wiping::view-transition-group(*) {
+    animation-duration: 0s;
+}
+
+html.is-wiping::view-transition-old(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+html.is-wiping::view-transition-new(root) {
+    animation: wipe-sheet 0.85s cubic-bezier(0.6, 0, 0.3, 1) both;
+    mix-blend-mode: normal;
+}
+
+html.is-wiping::view-transition-group(wipe-line) {
+    animation: wipe-line 0.85s cubic-bezier(0.6, 0, 0.3, 1) both;
+}
+
+html.is-wiping::view-transition-old(wipe-line),
+html.is-wiping::view-transition-old(cursor-cross),
+html.is-wiping::view-transition-old(cursor-frame) {
+    display: none;
+}
+
+html.is-wiping::view-transition-new(wipe-line),
+html.is-wiping::view-transition-new(cursor-cross),
+html.is-wiping::view-transition-new(cursor-frame) {
+    animation: none;
+}
+
+@keyframes wipe-sheet {
+    from {
+        clip-path: inset(0 100% 0 0);
+    }
+    to {
+        clip-path: inset(0);
+    }
+}
+
+@keyframes wipe-line {
+    from {
+        transform: translateX(10px);
+    }
+    to {
+        transform: translateX(calc(100vw + 10px));
+    }
+}

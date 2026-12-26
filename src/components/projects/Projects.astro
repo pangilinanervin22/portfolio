@@ -61,3 +61,31 @@ const [featured, ...rest] = projects;
 		}
 	}
 </style>
+
+<script>
+	// Plates below the fold wait, then draw their hatching and develop their
+	// picture once a third of the frame is on screen (styles in ProjectCard).
+	// The page's own reveal starts at the first pixel, too early for a drawing
+	// that should be seen. Side by side, the second plate starts a beat later.
+	const still = matchMedia("(prefers-reduced-motion: reduce)");
+	if (!still.matches && "IntersectionObserver" in window) {
+		const seen = new IntersectionObserver(
+			(entries) => {
+				entries
+					.filter((entry) => entry.isIntersecting)
+					.forEach((entry, i) => {
+						const frame = entry.target as HTMLElement;
+						frame.style.setProperty("--hatch-delay", `${i * 140}ms`);
+						frame.classList.remove("is-waiting");
+						seen.unobserve(frame);
+					});
+			},
+			{ threshold: 0.33 },
+		);
+		document.querySelectorAll<HTMLElement>("#projects [data-hatch]").forEach((frame) => {
+			if (frame.getBoundingClientRect().top <= innerHeight) return;
+			frame.classList.add("is-waiting");
+			seen.observe(frame);
+		});
+	}
+</script>

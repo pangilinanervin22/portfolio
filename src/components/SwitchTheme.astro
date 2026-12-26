@@ -2,7 +2,8 @@
 // Theme toggle. Both icons are server-rendered and SwitchTheme.css shows the
 // one for the active theme, so the markup never depends on client-only state.
 // The inline <head> script in Layout applies the saved/system theme before
-// first paint; this script only handles clicks, persistence, and the label.
+// first paint; this script only handles clicks, persistence, the label, and the
+// wipe that draws the other sheet over this one (styles in SwitchTheme.css).
 import "../styles/SwitchTheme.css";
 ---
 
@@ -49,8 +50,10 @@ import "../styles/SwitchTheme.css";
         const root = document.documentElement;
         const toggles = document.querySelectorAll<HTMLButtonElement>("[data-theme-toggle]");
         const systemDark = matchMedia("(prefers-color-scheme: dark)");
+        const still = matchMedia("(prefers-reduced-motion: reduce)");
 
-        const current = (): Theme => (root.getAttribute("data-theme") === "dark" ? "dark" : "light");
+        /** The theme last asked for. A wipe paints it a frame later, so the attribute can lag. */
+        let current: Theme = root.getAttribute("data-theme") === "dark" ? "dark" : "light";
 
         /** The visitor's explicit choice, or null if they have never used the toggle. */
         const stored = (): Theme | null => {
@@ -78,9 +81,39 @@ import "../styles/SwitchTheme.css";
                 toggles.forEach((button) => button.setAttribute("aria-label", `Switch to ${next} theme`));
         };
 
+        // The rule that runs across the page. On body, because the nav's backdrop
+        // filter would hold a fixed element inside the nav.
+        const line = document.createElement("div");
+        line.className = "wipe-line";
+        line.setAttribute("aria-hidden", "true");
+        document.body.append(line);
+
+        /**
+         * Draw the other sheet over this one, left to right, behind a thin line.
+         * Instant with reduced motion and in browsers without view transitions.
+         */
+        let running: ViewTransition | null = null;
+        const wipe = (theme: Theme) => {
+                current = theme;
+                if (still.matches || typeof document.startViewTransition !== "function") {
+                        render(theme);
+                        return;
+                }
+                running?.skipTransition(); // a second click finishes the first wipe at once
+                root.classList.add("is-wiping");
+                const mine = document.startViewTransition(() => render(theme));
+                running = mine;
+                mine.ready.catch(() => {}); // rejects when skipped; the theme is painted either way
+                mine.finished.finally(() => {
+                        if (running !== mine) return;
+                        running = null;
+                        root.classList.remove("is-wiping");
+                });
+        };
+
         /** Paint a theme *and* remember it. Only ever reached from a real click. */
         const choose = (theme: Theme) => {
-                render(theme);
+                wipe(theme);
                 try {
                         localStorage.setItem("theme", theme);
                 } catch {
@@ -91,14 +124,16 @@ import "../styles/SwitchTheme.css";
         // Label the buttons for whatever the inline <head> script already painted. This
         // must not persist: writing the system-derived theme here would freeze every
         // first-time visitor on it and stop the site ever following their OS again.
-        render(current());
+        render(current);
 
         // With no explicit choice stored, keep following the OS as it changes.
         systemDark.addEventListener("change", (event) => {
-                if (!stored()) render(event.matches ? "dark" : "light");
+                if (stored()) return;
+                current = event.matches ? "dark" : "light";
+                render(current);
         });
 
         toggles.forEach((button) =>
-                button.addEventListener("click", () => choose(current() === "dark" ? "light" : "dark")),
+                button.addEventListener("click", () => choose(current === "dark" ? "light" : "dark")),
         );
 </script>

@@ -89,6 +89,6 @@
     --color-rail-line: rgba(245, 244, 240, 0.12);
     --color-rail-tick: rgba(245, 244, 240, 0.22);
     --color-dot-grid: rgba(245, 244, 240, 0.07);
-    --color-hatch: rgba(245, 244, 240, 0.12);
+    --color-hatch: rgba(245, 244, 240, 0.36);
     --grain-opacity: 0.12;
 }

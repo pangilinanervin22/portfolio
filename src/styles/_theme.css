@@ -98,6 +98,6 @@
     --color-rail-line: rgba(0, 0, 0, 0.10);
     --color-rail-tick: rgba(0, 0, 0, 0.16);
     --color-dot-grid: rgba(0, 0, 0, 0.055);
-    --color-hatch: rgba(0, 0, 0, 0.11); /* letterbox hatching behind project plates */
+    --color-hatch: rgba(0, 0, 0, 0.33); /* hatching behind project plates, in full ink; it rests at a third of this */
     --grain-opacity: 0.130;
 }
