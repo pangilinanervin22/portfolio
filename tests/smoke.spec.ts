@@ -198,13 +198,14 @@ test("the tab icon follows the site's theme", async ({ page, isMobile }) => {
 		expect(response.status(), href).toBe(200);
 		expect(response.headers()["content-type"]).toContain("image/svg+xml");
 		const svg = await response.text();
-		expect(svg).toContain(t === "dark" ? 'fill="#f5f4f0"' : 'fill="#111111"');
+		// ImgBot shortens these files: #111111 may be #111, and spaces go.
+		expect(svg).toMatch(t === "dark" ? /fill="#f5f4f0"/ : /fill="#111(111)?"/);
 	}
 	// Without script the plain favicon.svg follows the browser's dark mode itself.
 	const fallback = await page.request.get(
 		(await icon.getAttribute("href"))!.replace(/favicon-(light|dark)\.svg$/, "favicon.svg"),
 	);
-	expect(await fallback.text()).toContain("prefers-color-scheme: dark");
+	expect(await fallback.text()).toMatch(/prefers-color-scheme: ?dark/);
 });
 
 test("a first visit paints a theme but never persists one", async ({ page, isMobile }) => {
