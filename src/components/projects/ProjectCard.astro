@@ -176,8 +176,8 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 		mask-image: linear-gradient(122deg, #000 var(--hatch), transparent var(--hatch));
 		opacity: 0.3333;
 		transition:
-			--hatch 0.8s cubic-bezier(0.4, 0.1, 0.5, 1) var(--hatch-delay, 0ms),
-			opacity 0.6s ease calc(var(--hatch-delay, 0ms) + 0.8s);
+			--hatch 0.75s cubic-bezier(0.4, 0.1, 0.5, 1) var(--hatch-delay, 0ms),
+			opacity 0.8s ease calc(var(--hatch-delay, 0ms) + 0.75s);
 	}
 
 	.media.is-waiting::before {
@@ -185,13 +185,24 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 		opacity: 1;
 	}
 
-	/* Then the picture develops over it */
+	/* Then the picture develops over it, top to bottom, behind a soft edge: the
+	   mask is 2.4 pictures tall (one opaque, a 0.4 fade, one clear) and slides
+	   up. Projects.astro takes .is-undeveloped off only once the file has loaded
+	   and is decoded, so a slow picture never jumps in; until then its place is
+	   the hatched ground. */
 	.media [data-develop] {
-		transition: clip-path 0.9s cubic-bezier(0.22, 0.61, 0.36, 1) calc(var(--hatch-delay, 0ms) + 0.6s);
+		clip-path: none;
+		mask-image: linear-gradient(#000 42%, transparent 58%);
+		mask-size: 100% 240%;
+		mask-position: 0 0;
+		transition:
+			mask-position 1.3s cubic-bezier(0.45, 0.05, 0.25, 1) var(--picture-delay, 0ms),
+			opacity 0.7s ease var(--picture-delay, 0ms);
 	}
 
-	.media.is-waiting [data-develop] {
-		clip-path: inset(0 0 100% 0);
+	.media.is-undeveloped [data-develop] {
+		mask-position: 0 100%;
+		opacity: 0;
 	}
 
 	/* The featured screenshot is 16:10, so its frame is taller again */

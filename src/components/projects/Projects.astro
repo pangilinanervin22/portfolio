@@ -69,22 +69,49 @@ const [featured, ...rest] = projects;
 	// that should be seen. Side by side, the second plate starts a beat later.
 	const still = matchMedia("(prefers-reduced-motion: reduce)");
 	if (!still.matches && "IntersectionObserver" in window) {
+		const PICTURE_AFTER = 400; // ms into the hatching
+
+		// The picture has to be there before it can develop. A file that fails
+		// shows its alt text like any other.
+		const develop = (frame: HTMLElement, notBefore: number) => {
+			const picture = frame.querySelector("img");
+			if (!picture) return;
+			picture.loading = "eager";
+			picture
+				.decode()
+				.catch(() => {})
+				.then(() => {
+					const wait = Math.max(0, notBefore - performance.now());
+					frame.style.setProperty("--picture-delay", `${Math.round(wait)}ms`);
+					frame.classList.remove("is-undeveloped");
+				});
+		};
+
 		const seen = new IntersectionObserver(
 			(entries) => {
 				entries
 					.filter((entry) => entry.isIntersecting)
 					.forEach((entry, i) => {
 						const frame = entry.target as HTMLElement;
-						frame.style.setProperty("--hatch-delay", `${i * 140}ms`);
+						const delay = i * 140;
+						frame.style.setProperty("--hatch-delay", `${delay}ms`);
 						frame.classList.remove("is-waiting");
+						develop(frame, performance.now() + delay + PICTURE_AFTER);
 						seen.unobserve(frame);
 					});
 			},
 			{ threshold: 0.33 },
 		);
 		document.querySelectorAll<HTMLElement>("#projects [data-hatch]").forEach((frame) => {
-			if (frame.getBoundingClientRect().top <= innerHeight) return;
-			frame.classList.add("is-waiting");
+			if (frame.getBoundingClientRect().top <= innerHeight) {
+				// Already on screen (a reload halfway down the page): the lines are
+				// there, and only a picture still on its way fades in
+				if (frame.querySelector("img")?.complete) return;
+				frame.classList.add("is-undeveloped");
+				develop(frame, 0);
+				return;
+			}
+			frame.classList.add("is-waiting", "is-undeveloped");
 			seen.observe(frame);
 		});
 	}

@@ -266,10 +266,10 @@ test("a plate's hatching is drawn before its picture, once it is in view", async
 	await page.goto("./");
 	const frame = page.locator("#projects .media").nth(1);
 	const drawn = () => frame.evaluate((el) => parseFloat(getComputedStyle(el, "::before").getPropertyValue("--hatch")));
-	const picture = () => frame.locator("img").evaluate((el) => getComputedStyle(el).clipPath);
+	const picture = () => frame.locator("img").evaluate((el) => [getComputedStyle(el).maskPosition, getComputedStyle(el).opacity]);
 	await expect(frame).toHaveClass(/is-waiting/);
 	await expect.poll(drawn).toBe(0);
-	await expect.poll(picture).toContain("100%");
+	await expect.poll(picture).toEqual(["0px 100%", "0"]);
 
 	// Read frame by frame in the page: the lines are done while the picture is still coming in.
 	await frame.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
@@ -279,15 +279,50 @@ test("a plate's hatching is drawn before its picture, once it is in view", async
 		while (performance.now() < end) {
 			await new Promise((r) => requestAnimationFrame(r));
 			if (parseFloat(getComputedStyle(el, "::before").getPropertyValue("--hatch")) >= 100) {
-				return getComputedStyle(img).clipPath;
+				return getComputedStyle(img).maskPosition;
 			}
 		}
 		return "the hatching never finished";
 	});
+	expect(pictureLeft).not.toBe("0px 0px");
 	expect(pictureLeft).toMatch(/%/);
 	await expect(frame).not.toHaveClass(/is-waiting/);
-	await expect.poll(picture).toBe("inset(0px)");
+	await expect.poll(picture).toEqual(["0px 0px", "1"]);
 	await expect.poll(() => frame.evaluate((el) => Number(getComputedStyle(el, "::before").opacity))).toBeCloseTo(1 / 3, 2);
+});
+
+test("a slow project picture fades in once it has arrived, it never jumps in", async ({ page }) => {
+	// Hold back every project picture until the test lets it go
+	let release = () => {};
+	const held = new Promise<void>((resolve) => (release = resolve));
+	await page.route(/timekeeping.*\.webp/, async (route) => {
+		await held;
+		await route.continue();
+	});
+	await page.goto("./");
+	const frame = page.locator("#projects .media").nth(1);
+	const opacity = () => frame.locator("img").evaluate((el) => Number(getComputedStyle(el).opacity));
+	await expect(frame).toHaveClass(/is-waiting/);
+	await frame.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
+
+	// The hatching is drawn in full and settles, and the picture still waits
+	await expect.poll(() => frame.evaluate((el) => Number(getComputedStyle(el, "::before").opacity))).toBeCloseTo(1 / 3, 2);
+	await expect(frame).toHaveClass(/is-undeveloped/);
+	expect(await opacity()).toBe(0);
+
+	// Then it fades in: some frames show it half way
+	const steps = frame.locator("img").evaluate(async (img) => {
+		const seen: number[] = [];
+		const end = performance.now() + 10_000;
+		while (performance.now() < end && seen.at(-1) !== 1) {
+			await new Promise((r) => requestAnimationFrame(r));
+			seen.push(Number(getComputedStyle(img).opacity));
+		}
+		return seen.filter((o) => o > 0 && o < 1).length;
+	});
+	release();
+	expect(await steps).toBeGreaterThan(3);
+	await expect(frame).not.toHaveClass(/is-undeveloped/);
 });
 
 test("a screenshot opens its project, and one without a link does not act like one", async ({ page }) => {
@@ -787,13 +822,19 @@ test("sheets draw in once as they scroll into view", async ({ page }) => {
 	const plate = page.locator("#projects .plate").first();
 	await expect(plate).toHaveClass(/reveal-pending/);
 	const shot = plate.locator("img[data-develop]");
-	// Polled: the class starts a 1.1s transition, so the first reads are mid-way.
-	await expect.poll(() => shot.evaluate((el) => getComputedStyle(el).clipPath)).toContain("100%");
+	const mask = () => shot.evaluate((el) => getComputedStyle(el).maskPosition);
+	// Polled: the class starts a transition, so the first reads are mid-way.
+	await expect.poll(mask).toBe("0px 100%");
 
 	await plate.scrollIntoViewIfNeeded();
 	await expect(plate).not.toHaveClass(/reveal-pending/);
 	await expect.poll(() => plate.evaluate((el) => getComputedStyle(el).opacity)).toBe("1");
-	await expect.poll(() => shot.evaluate((el) => getComputedStyle(el).clipPath)).toBe("inset(0px)");
+	await expect.poll(mask).toBe("0px 0px");
+	// The portrait on the way there has developed too.
+	const portrait = page.locator(".intro-portrait");
+	await portrait.scrollIntoViewIfNeeded();
+	await expect.poll(() => portrait.evaluate((el) => getComputedStyle(el).clipPath)).toBe("inset(0px)");
+	await plate.scrollIntoViewIfNeeded();
 	// The section rule draws itself to full length.
 	const rule = page.locator("#projects .s-line");
 	await expect.poll(() => rule.evaluate((el) => getComputedStyle(el).transform)).toMatch(/^(none|matrix\(1, 0, 0, 1, 0, 0\))$/);
@@ -802,7 +843,7 @@ test("sheets draw in once as they scroll into view", async ({ page }) => {
 test("with reduced motion nothing waits and the figures are final at once", async ({ page }) => {
 	await page.emulateMedia({ reducedMotion: "reduce" });
 	await page.goto("./");
-	await expect(page.locator(".reveal-pending, .is-waiting")).toHaveCount(0);
+	await expect(page.locator(".reveal-pending, .is-waiting, .is-undeveloped")).toHaveCount(0);
 	await expect(page.locator("#experience .entry-tick.is-reached")).toHaveCount(4);
 	expect(await page.locator("#welcome .results .fig").allTextContents()).toEqual(["~45%", "30%+", "~2,000+"]);
 });
