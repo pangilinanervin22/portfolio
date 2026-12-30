@@ -59,6 +59,13 @@ const [featured, ...rest] = projects;
 		.plates {
 			grid-template-columns: repeat(2, 1fr);
 		}
+
+		/* The plates carry the space between rows themselves (ProjectCard) */
+		@supports (grid-template-rows: subgrid) {
+			.plates {
+				row-gap: 0;
+			}
+		}
 	}
 </style>
 

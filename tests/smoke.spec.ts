@@ -230,6 +230,61 @@ test("project screenshots are letterboxed, never stretched", async ({ page }) =>
 	for (const fit of fits) expect(fit).toBe("contain");
 });
 
+test("side by side plates line up their tools and buttons", async ({ page, isMobile }) => {
+	test.skip(isMobile, "sets its own screen sizes");
+	await page.goto("./");
+	for (const width of [768, 900, 1024, 1280, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		const rows = await page.locator("#projects .plate:not(.plate--featured)").evaluateAll((plates) => {
+			const top = (el: Element, sel: string) => {
+				const part = el.querySelector(sel);
+				return part ? Math.round(part.getBoundingClientRect().top + scrollY) : null;
+			};
+			const bottom = (el: Element) => el.getBoundingClientRect().bottom + scrollY;
+			return plates.map((p) => ({
+				picture: top(p, ".media"),
+				title: top(p, ".plate-title"),
+				notes: top(p, ".plate-desc"),
+				tools: top(p, ".stack-line"),
+				links: top(p, ".links"),
+				gap: p.querySelector(".links") && parseFloat(getComputedStyle(p.querySelector(".links")!).marginTop),
+				overlap: Array.from(p.querySelectorAll(".body > *")).some((el, i, all) => i > 0 && el.getBoundingClientRect().top + scrollY < bottom(all[i - 1])),
+			}));
+		});
+		for (let i = 0; i < rows.length; i += 2) {
+			const [a, b] = [rows[i], rows[i + 1]];
+			const at = `at ${width}px, plates ${i + 2} and ${i + 3}`;
+			for (const part of ["picture", "title", "notes", "tools"] as const) expect(a[part], `${at}: ${part}`).toBe(b[part]);
+			if (a.links !== null && b.links !== null) expect(a.links, at).toBe(b.links);
+			expect(a.gap ?? b.gap, at).toBeCloseTo(18.4, 1);
+			expect(a.overlap || b.overlap, at).toBe(false);
+		}
+	}
+});
+
+test("every button is drawn in full ink, so none looks switched off", async ({ page }) => {
+	await page.goto("./");
+	const buttons = await page.locator(".text-link, .links .link, .cta-copy").evaluateAll((els) =>
+		els.map((el) => {
+			const s = getComputedStyle(el);
+			return { name: el.textContent!.trim(), filled: s.backgroundColor === s.borderTopColor, border: s.borderTopColor, text: s.color };
+		}),
+	);
+	const ink = await page.evaluate(() => {
+		const probe = document.createElement("i");
+		probe.style.color = "var(--color-text-primary)";
+		document.body.append(probe);
+		return getComputedStyle(probe).color;
+	});
+	expect(buttons.length).toBeGreaterThan(8);
+	for (const b of buttons) {
+		expect(b.border, b.name).toBe(ink);
+		if (!b.filled) expect(b.text, b.name).toBe(ink);
+	}
+	// Resume stays the only filled one
+	expect(buttons.filter((b) => b.filled).map((b) => b.name)).toEqual(["Resume"]);
+});
+
 test("the project pictures in the grid all have the same height", async ({ page }) => {
 	await page.goto("./#projects");
 	const heights = await page.locator("#projects .plate:not(.plate--featured) .media").evaluateAll((els) =>

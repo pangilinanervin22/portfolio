@@ -322,7 +322,7 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 		font-size: 0.8rem;
 		font-weight: 500;
 		padding: 0.5rem 0.8rem;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--color-text-primary);
 		border-radius: var(--radius-sm);
 		background: transparent;
 		color: var(--color-text-primary);
@@ -332,7 +332,6 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 		gap: 0.45rem;
 		transition:
 			background-color 0.2s ease,
-			border-color 0.2s ease,
 			color 0.2s ease;
 	}
 
@@ -345,8 +344,51 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 	@media (hover: hover) {
 		.link:hover {
 			background: var(--color-text-primary);
-			border-color: var(--color-text-primary);
 			color: var(--color-background);
+		}
+	}
+
+	/* Two plates side by side share their rows (picture, caption, title, notes,
+	   tools, links), so the tool lists line up even when one text is longer or,
+	   like Paysera, has no buttons under it. The space between plates is the
+	   plate's own, because a shared row gap would also open up inside it. */
+	@supports (grid-template-rows: subgrid) {
+		@media (min-width: 768px) {
+			.plate:not(.plate--featured) {
+				grid-row: span 6;
+				padding-top: 3rem;
+			}
+
+			.plate:not(.plate--featured),
+			.plate:not(.plate--featured) .plate-inner,
+			.plate:not(.plate--featured) .body {
+				display: grid;
+				grid-template-rows: subgrid;
+				grid-template-columns: minmax(0, 1fr);
+				gap: 0;
+			}
+
+			.plate:not(.plate--featured) .plate-inner {
+				grid-row: 1 / -1;
+				height: auto;
+			}
+
+			.plate:not(.plate--featured) .media {
+				align-self: start;
+			}
+
+			.plate:not(.plate--featured) .body {
+				grid-row: span 5;
+			}
+
+			.plate:not(.plate--featured) .body > * + * {
+				margin-top: 0.9rem;
+			}
+
+			.plate:not(.plate--featured) .body > .links {
+				margin-top: 1.15rem;
+				align-self: start;
+			}
 		}
 	}
 

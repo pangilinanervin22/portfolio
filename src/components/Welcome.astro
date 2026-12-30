@@ -315,28 +315,25 @@ const results = [
 		font-family: var(--font-mono);
 		font-size: 0.84rem;
 		font-weight: 500;
-		color: var(--color-text-secondary);
+		color: var(--color-text-primary);
 		text-decoration: none;
 		padding: 0.45rem 0.7rem;
-		border: 1px solid var(--color-border);
+		border: 1px solid var(--color-text-primary);
 		border-radius: var(--radius-sm);
 		transition:
 			color 0.2s ease,
-			background-color 0.2s ease,
-			border-color 0.2s ease;
+			background-color 0.2s ease;
 	}
 
 	.text-link:hover {
 		color: var(--color-background);
 		background: var(--color-text-primary);
-		border-color: var(--color-text-primary);
 	}
 
 	/* Primary action: filled by default, inverts on hover like everything else */
 	.text-link--primary {
 		color: var(--color-background);
 		background: var(--color-text-primary);
-		border-color: var(--color-text-primary);
 	}
 
 	.text-link--primary:hover {
