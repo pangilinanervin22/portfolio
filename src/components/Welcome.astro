@@ -228,6 +228,8 @@ const results = [
 			width: auto;
 			margin-bottom: 0.17em;
 			font-size: calc(100cqi / 6.76);
+			/* Exact letter widths: Linux rounds them otherwise and misses the edge */
+			text-rendering: geometricPrecision;
 			white-space: nowrap;
 		}
 

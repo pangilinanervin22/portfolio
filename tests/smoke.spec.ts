@@ -303,9 +303,12 @@ test("a slow project picture fades in once it has arrived, it never jumps in", a
 	const frame = page.locator("#projects .media").nth(1);
 	const opacity = () => frame.locator("img").evaluate((el) => Number(getComputedStyle(el).opacity));
 	await expect(frame).toHaveClass(/is-waiting/);
+	// Hidden at once: a picture that arrives now must not be seen fading out
+	expect(await opacity()).toBe(0);
 	await frame.evaluate((el) => el.scrollIntoView({ block: "center", behavior: "instant" }));
 
 	// The hatching is drawn in full and settles, and the picture still waits
+	await expect(frame).not.toHaveClass(/is-waiting/);
 	await expect.poll(() => frame.evaluate((el) => Number(getComputedStyle(el, "::before").opacity))).toBeCloseTo(1 / 3, 2);
 	await expect(frame).toHaveClass(/is-undeveloped/);
 	expect(await opacity()).toBe(0);
@@ -1044,7 +1047,7 @@ test("the stack says where each tool was used", async ({ page, isMobile }) => {
 test("the stack is a table of even cells, and a plain list on phones", async ({ page, isMobile }) => {
 	test.skip(isMobile, "sets its own screen sizes");
 	await page.goto("./");
-	for (const width of [360, 390, 600, 768, 850, 1024, 1100, 1101, 1440]) {
+	for (const width of [360, 390, 600, 768, 850, 1024, 1180, 1181, 1440]) {
 		await page.setViewportSize({ width, height: 900 });
 		const m = await page.evaluate(() => {
 			const grids = Array.from(document.querySelectorAll<HTMLElement>(".tier-skills"));

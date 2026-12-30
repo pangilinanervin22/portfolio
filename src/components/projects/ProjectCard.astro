@@ -180,9 +180,11 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 			opacity 0.8s ease calc(var(--hatch-delay, 0ms) + 0.75s);
 	}
 
+	/* Hidden at once, so only the way back is animated */
 	.media.is-waiting::before {
 		--hatch: 0%;
 		opacity: 1;
+		transition: none;
 	}
 
 	/* Then the picture develops over it, top to bottom, behind a soft edge: the
@@ -203,6 +205,7 @@ const widths = [...[480, 768].filter((w) => w < maxWidth), maxWidth];
 	.media.is-undeveloped [data-develop] {
 		mask-position: 0 100%;
 		opacity: 0;
+		transition: none;
 	}
 
 	/* The featured screenshot is 16:10, so its frame is taller again */
