@@ -45,7 +45,7 @@ All commands are run from the root of the project:
 │   │   ├── experience/            # Work-history ledger, employer first
 │   │   ├── introduction/          # About section with the portrait plate and "What I build" rows
 │   │   ├── projects/              # Project plates on hatched ground
-│   │   └── technology/            # Stack tiers
+│   │   └── technology/            # Stack table, and where each tool was used
 │   ├── data/                      # experiences.ts, projects.ts, technologies.ts
 │   ├── layouts/Layout.astro       # Base head, fonts, sheet tracker, sheet rails
 │   ├── lib/updated.ts             # Last-commit date for the title block and footer
@@ -62,6 +62,9 @@ The page is six sheets in order: **Welcome** (cover sheet), **Introduction**, **
 
 - **Theming**: CSS custom properties defined per theme in `src/styles/_theme.css` and `_theme_dark.css`; the choice persists to `localStorage` and applies via a `data-theme` attribute on `<html>`.
 - **Title block**: the ruled box that carries the name, role, sheet counter and revision date. From 1440px wide it is fixed to the bottom-right corner, full while the cover is under it and reduced to the sheet counter in the right margin after that, so it never covers text; narrower screens keep it static in the cover's corner. A small scroll listener in `Layout.astro` keeps the counter, the compact state and the active nav link on the current sheet.
+- **Cover**: from 600px wide the name runs on one line across the whole column (container query units, sized from the ink), with the dimension line measuring it; phones keep two lines.
+- **Phone menu**: a full sheet that lists the six numbered sheets, marks the current one, and carries the theme and the resume. The page under it is locked and inert while it is open.
+- **Stack**: a ruled parts list where daily tools get the larger cells and empty cells are hatched; pointing at, focusing or tapping a tool names the jobs and projects that used it (read from their own tech lists in `src/data/`). Phones keep a plain list with the same behaviour.
 - **Contact sheet**: the page closes on the email address, set like the name and sized to fill one line of the column (container query units), with a copy button where the clipboard API exists.
 - **Motion**: on load the name draws itself in outline and fills, the dimension line under it extends and the hero results count up. As you scroll, each sheet draws in once: its rule draws, its content fades up, and the portrait and project screenshots develop top to bottom; the title block's sheet counter rolls to each new sheet. The Experience timeline is drawn down beside the dates as far as the page has been read, each project plate has its hatching drawn before its screenshot develops, and switching the theme draws the other sheet across the page behind a thin line (a view transition). Everything respects `prefers-reduced-motion`, and nothing is hidden without JavaScript.
 - **Imagery as plates**: the portrait renders grayscale until hover, carries a `fig. 01` caption and a vertical dimension of its rendered height; project screenshots sit in plates taller than the picture (`object-fit: contain`), so hatched ground shows above and below, never cropped or stretched. All raster images go through `astro:assets` and ship as sized WebP.

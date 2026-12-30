@@ -1,3 +1,6 @@
+import { experiences } from "./experiences";
+import { projects } from "./projects";
+
 export interface SkillTier {
 	label: string;       // Core, Often, Sometimes, Tools
 	context: string;     // "daily", "regular reach", "shipped at least once", "daily workflow"
@@ -76,6 +79,23 @@ export const skillTiers: SkillTier[] = [
 			"MCP servers",
 		],
 	},
+];
+
+// Where the job and project tech lists do not name a tool although it was used:
+// Express and NestJS run on Node.js, FastAPI is Python, the SMS work is Twilio.
+const alsoUsed: Record<string, string[]> = {
+	"Node.js": ["HEQS Group", "FiveTwenty", "freelance work", "Priceworth", "Paysera"],
+	Python: ["Fair Write"],
+	Twilio: ["Cosmic Society"],
+	Unity: ["small 2D game prototypes"],
+	"C#": ["small 2D game prototypes"],
+};
+
+/** The jobs, then the projects, whose own tech list names this tool. */
+export const placesFor = (skill: string): string[] => [
+	...experiences.filter((e) => e.tech?.includes(skill)).map((e) => e.short ?? e.company),
+	...projects.filter((p) => p.stack.includes(skill)).map((p) => p.short),
+	...(alsoUsed[skill] ?? []),
 ];
 
 // Flat list retained for SEO structured data and any other consumers.

@@ -109,29 +109,11 @@ const { target, axis = "x", class: className } = Astro.props;
 <script>
 	const dims = Array.from(document.querySelectorAll<HTMLElement>(".dim[data-dim-target]"));
 
-	// Ink extent of the target: the union of its children when it has any (a
-	// heading split into lines), otherwise its own box.
-	const extent = (target: HTMLElement) => {
-		const parts = target.children.length ? Array.from(target.children) : [target];
-		let left = Infinity;
-		let right = -Infinity;
-		let top = Infinity;
-		let bottom = -Infinity;
-		for (const part of parts) {
-			const r = part.getBoundingClientRect();
-			left = Math.min(left, r.left);
-			right = Math.max(right, r.right);
-			top = Math.min(top, r.top);
-			bottom = Math.max(bottom, r.bottom);
-		}
-		return { left, right, top, bottom };
-	};
-
 	const measure = (dim: HTMLElement) => {
 		const target = document.querySelector<HTMLElement>(dim.dataset.dimTarget || "");
 		const host = dim.offsetParent instanceof HTMLElement ? dim.offsetParent : dim.parentElement;
 		if (!target || !host) return;
-		const box = extent(target);
+		const box = target.getBoundingClientRect();
 		const hostBox = host.getBoundingClientRect();
 		const vertical = dim.dataset.dimAxis === "y";
 		const length = vertical ? box.bottom - box.top : box.right - box.left;

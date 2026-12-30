@@ -1,5 +1,18 @@
 ---
 import SwitchTheme from "./SwitchTheme.astro";
+import DownloadIcon from "../assets/icons/download.svg";
+
+const resumeHref = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/Ervin_Pangilinan_Resume.pdf`;
+
+// The numbered sheets, in page order. The phone menu shows the numbers.
+const sheets = [
+	{ id: "welcome", label: "Home" },
+	{ id: "introduction", label: "About" },
+	{ id: "experience", label: "Experience" },
+	{ id: "tech", label: "Stack" },
+	{ id: "projects", label: "Work" },
+	{ id: "footer", label: "Contact" },
+];
 ---
 
 <nav class="navbar" aria-label="Main navigation">
@@ -22,13 +35,24 @@ import SwitchTheme from "./SwitchTheme.astro";
 	     "/portfolio#section" href is a different path and reloads the document.
 	     The active link is set by the sheet tracker in Layout.astro. -->
 	<ul id="nav-menu" class="nav-list">
-		<li><a href="#welcome" data-section="welcome">Home</a></li>
-		<li><a href="#introduction" data-section="introduction">About</a></li>
-		<li><a href="#experience" data-section="experience">Experience</a></li>
-		<li><a href="#tech" data-section="tech">Stack</a></li>
-		<li><a href="#projects" data-section="projects">Work</a></li>
-		<li><a href="#footer" data-section="footer">Contact</a></li>
-		<li class="theme-switch"><SwitchTheme /></li>
+		{
+			sheets.map(({ id, label }, i) => (
+				<li style={`--i: ${i}`}>
+					<a href={`#${id}`} data-section={id}>
+						<span class="nav-n" aria-hidden="true">{String(i + 1).padStart(2, "0")}</span>
+						<span>{label}</span>
+						<span class="nav-here" aria-hidden="true" />
+					</a>
+				</li>
+			))
+		}
+		<li class="theme-switch" style={`--i: ${sheets.length}`}>
+			<SwitchTheme />
+			<a class="menu-resume" href={resumeHref} download>
+				<DownloadIcon class="menu-resume-icon" aria-hidden="true" />
+				<span>Resume</span>
+			</a>
+		</li>
 	</ul>
 </nav>
 
@@ -155,31 +179,21 @@ import SwitchTheme from "./SwitchTheme.astro";
 		align-items: center;
 	}
 
+	/* Only the phone menu shows these */
+	.nav-n,
+	.nav-here,
+	.nav-list .menu-resume {
+		display: none;
+	}
+
 	/* Mobile behavior */
 	@media (max-width: 768px) {
 		.menu-btn {
 			display: flex;
 		}
 
-		/* Full-width sheet under the bar */
-		.nav-list {
-			display: none;
-			position: absolute;
-			top: 100%;
-			left: 0;
-			right: 0;
-			flex-direction: column;
-			align-items: stretch;
-			gap: 0;
-			padding: 0.5rem 0 1rem;
+		.navbar.is-open {
 			background: var(--color-paper);
-			border-bottom: 1px solid var(--color-border);
-			box-shadow: 0 12px 24px var(--color-shadow);
-			z-index: 10;
-		}
-
-		.navbar.is-open .nav-list {
-			display: flex;
 		}
 
 		.navbar.is-open .hamburger {
@@ -194,19 +208,118 @@ import SwitchTheme from "./SwitchTheme.astro";
 			top: 0;
 		}
 
+		/* The drawing index: a full sheet under the bar, one ruled row per
+		   numbered sheet, the theme and the resume at its foot. The page behind
+		   it neither scrolls nor takes focus (see the script). */
+		:global(html:has(.navbar.is-open)) {
+			overflow: hidden;
+		}
+
+		.nav-list {
+			display: none;
+			position: absolute;
+			top: 100%;
+			left: 0;
+			right: 0;
+			z-index: 10;
+			height: calc(100vh - 100%);
+			height: calc(100dvh - 100%);
+			flex-direction: column;
+			align-items: stretch;
+			gap: 0;
+			padding: 0 var(--gutter) 1.25rem;
+			background: var(--color-paper);
+			overflow-y: auto;
+		}
+
+		.navbar.is-open .nav-list {
+			display: flex;
+		}
+
 		.nav-list li {
+			position: relative;
+			flex: 1 1 0;
+			min-height: 3.25rem;
+			max-height: 6.25rem;
+		}
+
+		.nav-list li:not(.theme-switch)::after {
+			content: "";
+			position: absolute;
+			inset: auto 0 0;
+			height: 1px;
+			background: var(--color-border);
+			transform-origin: left center;
+		}
+
+		.nav-list .theme-switch {
+			flex: 0 0 auto;
+			max-height: none;
+			margin-top: auto;
+			padding-top: 1.25rem;
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			gap: 0.75rem;
+		}
+
+		.theme-switch :global(.theme-toggle),
+		.nav-list .menu-resume {
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 0.5rem;
 			width: 100%;
+			height: 48px;
+			border: 1px solid var(--color-text-primary);
+			border-radius: var(--radius-sm);
+			font-family: var(--font-mono);
+			font-size: 0.84rem;
+			font-weight: 500;
 		}
-		.nav-list a {
-			display: block;
-			padding: 0.85rem clamp(16px, 4vw, 48px);
-			border-bottom: 1px solid var(--color-border);
+
+		/* "li a" so it wins over the nav links' own ink */
+		.nav-list li a.menu-resume {
+			color: var(--color-background);
+			background: var(--color-text-primary);
+			transition:
+				color 0.2s ease,
+				background-color 0.2s ease;
 		}
-		.nav-list li:last-child a {
-			border-bottom: 0;
+
+		.menu-resume :global(.menu-resume-icon) {
+			width: 14px;
+			height: 14px;
 		}
-		.theme-switch {
-			padding: 0.85rem clamp(16px, 4vw, 48px) 0;
+
+		@media (hover: hover) {
+			.nav-list li a.menu-resume:hover {
+				opacity: 1;
+				color: var(--color-text-primary);
+				background: transparent;
+			}
+		}
+	}
+
+	/* The index draws itself in: each rule from the left, its name after it */
+	@media (max-width: 768px) and (prefers-reduced-motion: no-preference) {
+		.navbar.is-open .nav-list li:not(.theme-switch)::after {
+			animation: index-rule 0.45s cubic-bezier(0.22, 0.61, 0.36, 1) calc(var(--i) * 45ms) backwards;
+		}
+		.navbar.is-open .nav-list li > :global(*) {
+			animation: index-name 0.35s ease calc(60ms + var(--i) * 45ms) backwards;
+		}
+	}
+
+	@keyframes index-rule {
+		from {
+			transform: scaleX(0);
+		}
+	}
+
+	@keyframes index-name {
+		from {
+			opacity: 0;
+			transform: translateY(10px);
 		}
 	}
 
@@ -252,6 +365,39 @@ import SwitchTheme from "./SwitchTheme.astro";
 		.nav-list li a[data-section]::after {
 			display: none;
 		}
+
+		.nav-list li a[data-section] {
+			display: grid;
+			grid-template-columns: 2.75rem 1fr auto;
+			align-items: center;
+			height: 100%;
+			padding: 0;
+			font-family: var(--font-display);
+			font-size: clamp(2rem, 10.5vw, 2.75rem);
+			font-weight: 700;
+			letter-spacing: -0.04em;
+			line-height: 1;
+		}
+
+		.nav-n {
+			display: block;
+			font-family: var(--font-mono);
+			font-size: 0.8rem;
+			font-weight: 500;
+			letter-spacing: 0;
+			color: var(--color-text-muted);
+		}
+
+		/* You are here: the same filled square as the current role in Experience */
+		.is-active .nav-n {
+			color: var(--color-text-primary);
+		}
+		.is-active .nav-here {
+			display: block;
+			width: 10px;
+			height: 10px;
+			background: var(--color-text-primary);
+		}
 	}
 
 	@media (prefers-reduced-motion: reduce) {
@@ -268,10 +414,20 @@ import SwitchTheme from "./SwitchTheme.astro";
 		const nav = document.querySelector(".navbar");
 		const menuBtn = nav?.querySelector(".menu-btn");
 		if (nav instanceof HTMLElement && menuBtn instanceof HTMLButtonElement) {
+			// The open menu covers the page, so what is under it must not take focus
+			const covered = [
+				...Array.from(nav.parentElement?.children ?? []).filter((el) => el !== nav),
+				...document.querySelectorAll("#footer"),
+			].filter((el): el is HTMLElement => el instanceof HTMLElement);
 			const setOpen = (open: boolean) => {
 				nav.classList.toggle("is-open", open);
 				menuBtn.setAttribute("aria-expanded", String(open));
+				covered.forEach((el) => (el.inert = open));
 			};
+			// Turning a tablet can leave the phone layout with the menu still open
+			matchMedia("(min-width: 769px)").addEventListener("change", (e) => {
+				if (e.matches) setOpen(false);
+			});
 			menuBtn.addEventListener("click", () => setOpen(!nav.classList.contains("is-open")));
 			nav.querySelectorAll(".nav-list a").forEach((a) =>
 				a.addEventListener("click", () => setOpen(false)),

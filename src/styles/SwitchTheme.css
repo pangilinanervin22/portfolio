@@ -33,6 +33,18 @@ html[data-theme="dark"] .theme-toggle .theme-icon--sun {
     display: block;
 }
 
+/* The phone menu names the theme it switches to */
+.theme-word {
+    display: none;
+}
+
+@media (max-width: 768px) {
+    html:not([data-theme="dark"]) .theme-word--dark,
+    html[data-theme="dark"] .theme-word--light {
+        display: inline;
+    }
+}
+
 @media (hover: hover) {
     .theme-toggle:hover {
         background: var(--color-text-primary);

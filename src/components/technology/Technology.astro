@@ -1,8 +1,20 @@
 ---
 import SectionHead from "../_common/SectionHead.astro";
-import { skillTiers, allSkills } from "../../data/technologies";
+import { skillTiers, allSkills, placesFor } from "../../data/technologies";
 
-const tierClass = (label: string) => `tier tier--${label.toLowerCase()}`;
+const capital = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** What the row on top says for a tool: where it was used, or else how often. */
+const whereUsed = (skill: string, tier: { label: string; context: string }) => {
+	const places = placesFor(skill);
+	if (places.length) return capital(places.join(", "));
+	return tier.label === "Tools" ? "Part of my daily workflow" : capital(tier.context);
+};
+
+// The table has eight columns. A daily tool takes two; the others take one on a
+// wide screen and two on a narrower one. What is left of the last row is hatched.
+const COLUMNS = 8;
+const left = (count: number, span: number) => (COLUMNS - ((count * span) % COLUMNS)) % COLUMNS;
 ---
 
 <section
@@ -22,30 +34,94 @@ const tierClass = (label: string) => `tier tier--${label.toLowerCase()}`;
 		/>
 
 		<div class="tiers">
+			<div class="where">
+				<p class="where-tool">Where used</p>
+				<p class="where-list" aria-live="polite">
+					<span class="hint hint--point">Point at a tool to see where I used it</span>
+					<span class="hint hint--tap">Tap a tool to see where I used it</span>
+				</p>
+			</div>
 			{
-				skillTiers.map((tier) => (
-					<div class={tierClass(tier.label)} data-reveal>
-						<div class="tier-side">
-							<p class="tier-name">{tier.label}</p>
-							<p class="tier-context">{tier.context}</p>
-						</div>
-						<ul class="tier-skills" role="list">
-							{tier.skills.map((skill, si) => (
+				skillTiers.map((tier) => {
+					const core = tier.label === "Core";
+					const wide = left(tier.skills.length, core ? 2 : 1);
+					const narrow = left(tier.skills.length, 2);
+					return (
+						<div class={`tier tier--${tier.label.toLowerCase()}`} data-reveal>
+							<div class="tier-side">
+								<p class="tier-name">{tier.label}</p>
+								<p class="tier-context">{tier.context}</p>
+							</div>
+							<ul class="tier-skills" role="list">
+								{tier.skills.map((skill) => (
+									<li>
+										{/* The blank label keeps the cursor's size readout off the row below */}
+										<button
+											type="button"
+											class="skill"
+											data-where={whereUsed(skill, tier)}
+											data-cursor-label=" "
+										>
+											{skill}
+										</button>
+									</li>
+								))}
 								<li
-									class="skill"
-									data-cursor
-									data-cursor-label={`${String(si + 1).padStart(2, "0")} / ${String(tier.skills.length).padStart(2, "0")}`}
-								>
-									{skill}
-								</li>
-							))}
-						</ul>
-					</div>
-				))
+									class:list={["blank", { "blank--no-wide": !wide, "blank--no-narrow": !narrow }]}
+									style={`--wide: ${wide || 1}; --narrow: ${narrow || 1}`}
+									aria-hidden="true"
+								/>
+							</ul>
+						</div>
+					);
+				})
 			}
 		</div>
 	</div>
 </section>
+
+<script>
+	// The row on top of the table names the tool under the pointer (or with the
+	// focus) and where it was used. A click or a tap keeps a tool selected; the
+	// same tool again lets it go.
+	const table = document.querySelector<HTMLElement>(".tiers");
+	const tool = table?.querySelector<HTMLElement>(".where-tool");
+	const list = table?.querySelector<HTMLElement>(".where-list");
+	if (table && tool && list) {
+		const title = tool.textContent;
+		const hints = Array.from(list.childNodes);
+		let kept: HTMLButtonElement | null = null;
+
+		const skillAt = (e: Event) =>
+			e.target instanceof Element ? e.target.closest<HTMLButtonElement>(".skill") : null;
+
+		const show = (skill: HTMLButtonElement | null) => {
+			table.querySelectorAll(".skill.is-on").forEach((el) => el.classList.remove("is-on"));
+			skill?.classList.add("is-on");
+			tool.textContent = skill ? (skill.textContent ?? "").trim() : title;
+			list.replaceChildren(...(skill ? [skill.dataset.where ?? ""] : hints));
+		};
+
+		table.addEventListener("pointerover", (e) => {
+			const skill = skillAt(e);
+			if (e.pointerType === "mouse" && skill) show(skill);
+		});
+		table.addEventListener("pointerleave", (e) => {
+			if (e.pointerType === "mouse") show(kept);
+		});
+		table.addEventListener("focusin", (e) => {
+			const skill = skillAt(e);
+			if (skill?.matches(":focus-visible")) show(skill);
+		});
+		table.addEventListener("focusout", () => show(kept));
+		table.addEventListener("click", (e) => {
+			const skill = skillAt(e);
+			if (!skill) return;
+			kept = kept === skill ? null : skill;
+			show(kept);
+		});
+	}
+</script>
 
 <style>
 	.tech-section {
@@ -62,28 +138,66 @@ const tierClass = (label: string) => `tier tier--${label.toLowerCase()}`;
 	}
 
 	.tiers {
-		display: flex;
-		flex-direction: column;
-	}
-
-	/* Colophon rows: tier label column, then a flowing type specimen */
-	.tier {
-		display: grid;
-		grid-template-columns: 1fr;
-		gap: 0.85rem 3rem;
-		padding-block: 1.75rem;
-		border-top: 1px solid var(--color-border);
-	}
-
-	.tier:last-child {
 		border-bottom: 1px solid var(--color-border);
 	}
 
-	@media (min-width: 850px) {
-		.tier {
-			grid-template-columns: 200px minmax(0, 1fr);
-			padding-block: 2.1rem;
+	/* The row that says where a tool was used. It stays under the nav while the
+	   tools scroll past, and has room for the longest answer from the start. */
+	.where {
+		position: sticky;
+		top: var(--nav-h);
+		z-index: 5;
+		display: grid;
+		align-content: center;
+		min-height: 5.4rem;
+		padding-block: 0.6rem;
+		background: var(--color-paper);
+		border-block: 1px solid var(--color-text-primary);
+		font-family: var(--font-mono);
+		font-size: 0.84rem;
+		line-height: 1.5;
+	}
+
+	.where p {
+		margin: 0;
+	}
+
+	.where-tool {
+		font-weight: 500;
+		color: var(--color-text-primary);
+	}
+
+	.where-list {
+		color: var(--color-text-secondary);
+	}
+
+	.hint--tap {
+		display: none;
+	}
+
+	@media (hover: none) {
+		.hint--tap {
+			display: inline;
 		}
+		.hint--point {
+			display: none;
+		}
+	}
+
+	/* Without script there is nothing to point at */
+	@media (scripting: none) {
+		.where {
+			display: none;
+		}
+	}
+
+	.tier {
+		padding-block: 1.35rem;
+		border-top: 1px solid var(--color-border);
+	}
+
+	.where + .tier {
+		border-top: 0;
 	}
 
 	.tier-side {
@@ -92,50 +206,53 @@ const tierClass = (label: string) => `tier tier--${label.toLowerCase()}`;
 		gap: 0.75rem;
 	}
 
-	@media (min-width: 850px) {
-		.tier-side {
-			flex-direction: column;
-			gap: 0.4rem;
-		}
+	.tier-name,
+	.tier-context {
+		margin: 0;
+		font-family: var(--font-mono);
+		line-height: 1.2;
 	}
 
 	.tier-name {
-		font-family: var(--font-mono);
 		font-size: 0.84rem;
 		font-weight: 500;
 		color: var(--color-text-primary);
-		margin: 0;
-		line-height: 1.2;
 	}
 
 	.tier-context {
-		font-family: var(--font-mono);
 		font-size: 0.74rem;
 		color: var(--color-text-muted);
-		margin: 0;
-		line-height: 1.2;
 	}
 
-	/* Items separated by space alone, like words on a specimen sheet */
+	/* Phones: words separated by space alone, like a specimen sheet. The padding
+	   is what a finger gets, so it is pulled out of the text's left edge. */
 	.tier-skills {
 		list-style: none;
 		padding: 0;
-		margin: 0;
+		margin: 0.5rem -0.5rem 0;
 		display: flex;
 		flex-wrap: wrap;
-		align-items: baseline;
-		column-gap: 1.15em;
-		row-gap: 0.35em;
 	}
 
 	.skill {
-		line-height: 1.45;
-		cursor: default;
-		transition: color 0.2s ease;
+		display: flex;
+		align-items: center;
+		min-height: 2.25rem;
+		padding: 0 0.5rem;
+		background: none;
+		border: 0;
+		font-family: var(--font-body);
+		line-height: 1.15;
+		text-align: left;
+		cursor: pointer;
+		transition:
+			background-color 0.15s ease,
+			color 0.15s ease;
 	}
 
 	/* Type scale encodes frequency of use */
 	.tier--core .skill {
+		min-height: 2.5rem;
 		font-family: var(--font-display);
 		font-size: clamp(1.35rem, 2.2vw, 1.7rem);
 		font-weight: 600;
@@ -144,7 +261,7 @@ const tierClass = (label: string) => `tier tier--${label.toLowerCase()}`;
 	}
 
 	.tier--often .skill {
-		font-size: clamp(1rem, 1.4vw, 1.15rem);
+		font-size: 1rem;
 		font-weight: 500;
 		color: var(--color-text-secondary);
 	}
@@ -157,16 +274,154 @@ const tierClass = (label: string) => `tier tier--${label.toLowerCase()}`;
 
 	.tier--tools .skill {
 		font-family: var(--font-mono);
-		font-size: 0.82rem;
+		font-size: 0.8rem;
 		font-weight: 400;
 		color: var(--color-text-muted);
 	}
 
-	@media (hover: hover) {
-		.tier--often .skill:hover,
-		.tier--sometimes .skill:hover,
-		.tier--tools .skill:hover {
+	.tier-skills .skill.is-on,
+	.tier-skills .skill:focus-visible {
+		background: var(--color-text-primary);
+		color: var(--color-background);
+	}
+
+	.skill:focus-visible {
+		outline: 2px solid var(--color-background);
+		outline-offset: -5px;
+	}
+
+	.blank {
+		display: none;
+	}
+
+	/* From a small tablet up: a parts list, one ruled cell per tool */
+	@media (min-width: 600px) {
+		.where {
+			grid-template-columns: 200px minmax(0, 1fr);
+			align-items: center;
+			min-height: 52px;
+		}
+
+		.where-list {
+			padding-left: 0.85rem;
+		}
+
+		.tier {
+			padding-block: 0;
+		}
+
+		.tier-side {
+			padding: 1.1rem 0 0.7rem;
+		}
+
+		.tier-skills {
+			--span: 2;
+			display: grid;
+			grid-template-columns: repeat(8, minmax(0, 1fr));
+			margin: 0;
+			border-top: 1px solid var(--color-border);
+			border-right: 1px solid var(--color-border);
+			overflow: hidden;
+		}
+
+		/* Each cell draws its left and top rule; the first row's top rule lies
+		   on the tier's own */
+		.tier-skills li {
+			grid-column: span var(--span);
+			margin-top: -1px;
+			padding-bottom: 1px;
+			border-left: 1px solid var(--color-border);
+			border-top: 1px solid var(--color-border);
+		}
+
+		.skill {
+			width: 100%;
+			height: 100%;
+			min-height: 44px;
+			padding: 0.4rem 0.4rem 0.4rem 0.85rem;
+		}
+
+		.tier--core .skill {
+			min-height: 64px;
+		}
+
+		.tier--often .skill {
+			font-size: 0.95rem;
 			color: var(--color-text-primary);
+		}
+
+		.tier--sometimes .skill,
+		.tier--tools .skill {
+			color: var(--color-text-secondary);
+		}
+
+		/* Empty cells are hatched, as on a drawing (same lines as the plates) */
+		.tier-skills .blank {
+			grid-column: span var(--narrow);
+			display: block;
+			position: relative;
+		}
+
+		.blank::before {
+			content: "";
+			position: absolute;
+			inset: 0;
+			opacity: 0.3333;
+			background-image: repeating-linear-gradient(
+				-45deg,
+				var(--color-hatch) 0 1px,
+				transparent 1px 9px
+			);
+		}
+	}
+
+	@media (min-width: 600px) and (max-width: 1100px) {
+		.tier-skills .blank--no-narrow {
+			display: none;
+		}
+	}
+
+	@media (min-width: 850px) {
+		.tier {
+			display: grid;
+			grid-template-columns: 200px minmax(0, 1fr);
+		}
+
+		.tier-side {
+			flex-direction: column;
+			gap: 0.4rem;
+			padding: 1.1rem 1rem 1rem 0;
+		}
+
+		.tier-skills {
+			border-top: 0;
+			border-right: 0;
+		}
+	}
+
+	@media (min-width: 1101px) {
+		.tier-skills {
+			--span: 1;
+		}
+
+		.tier--core .tier-skills {
+			--span: 2;
+		}
+
+		.skill {
+			min-height: 52px;
+		}
+
+		.tier--core .skill {
+			min-height: 84px;
+		}
+
+		.tier-skills .blank {
+			grid-column: span var(--wide);
+		}
+
+		.tier-skills .blank--no-wide {
+			display: none;
 		}
 	}
 

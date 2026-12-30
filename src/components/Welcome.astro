@@ -181,6 +181,12 @@ const results = [
 		width: 100%;
 	}
 
+	@media (min-width: 600px) {
+		.content {
+			container-type: inline-size;
+		}
+	}
+
 	/* Status line over the name: where the work happens, in the instrument face */
 	.hero-status {
 		margin: 0 0 clamp(1rem, 2vw, 1.5rem);
@@ -191,8 +197,9 @@ const results = [
 		color: var(--color-text-primary);
 	}
 
-	/* Name: two-line staircase, each line shrink-wrapped so the dimension
-	   below can measure the ink rather than the column */
+	/* Name: two lines on a phone, as wide as the longer one, so the dimension
+	   below measures the name and not the column. The space under it keeps the
+	   dimension's label clear of the g. */
 	.name {
 		font-family: var(--font-display);
 		font-size: clamp(3.25rem, 11vw, 8.25rem);
@@ -200,7 +207,8 @@ const results = [
 		letter-spacing: -0.045em;
 		line-height: 0.92;
 		color: var(--color-text-primary);
-		margin: 0 0 clamp(1.6rem, 2.8vw, 2.4rem);
+		width: fit-content;
+		margin: 0 0 max(1.6rem, 0.42em);
 		display: flex;
 		flex-direction: column;
 		align-items: flex-start;
@@ -210,9 +218,25 @@ const results = [
 		display: block;
 	}
 
-	@media (min-width: 768px) {
-		.name-line--shift {
-			margin-left: clamp(2rem, 9vw, 8rem);
+	/* Wider: one line across the whole column, like the address on the contact
+	   sheet. "Ervin Pangilinan" is 6.76em of ink in this face; the E's own side
+	   space (0.0625em) is pulled out so the ink starts on the column's edge. */
+	@media (min-width: 600px) {
+		.name {
+			flex-direction: row;
+			gap: 0.2em;
+			width: auto;
+			margin-bottom: 0.17em;
+			font-size: calc(100cqi / 6.76);
+			white-space: nowrap;
+		}
+
+		.name-line:first-child {
+			margin-left: -0.0625em;
+		}
+
+		.hero-status {
+			margin-bottom: clamp(1.25rem, 2.4vw, 2rem);
 		}
 	}
 
@@ -220,6 +244,12 @@ const results = [
 		position: relative;
 		width: 100%;
 		margin: 0 0 clamp(2rem, 4.5vw, 3.25rem);
+	}
+
+	@media (min-width: 600px) {
+		.name-dim-wrap {
+			margin-bottom: clamp(2.5rem, 5vw, 4rem);
+		}
 	}
 
 	/* Two-column row under the name */

@@ -838,15 +838,193 @@ test("the contact sheet ends on the address, large, on one line and copyable", a
 	expect(await page.evaluate(() => navigator.clipboard.readText())).toBe("pangilinanervin22@gmail.com");
 });
 
-test("the hero dimension line measures the rendered name", async ({ page }) => {
+test("the name fills one line of the column, or two on a phone, and is measured", async ({ page, isMobile }) => {
+	test.skip(isMobile, "sets its own screen sizes");
+	// The line draws itself on load; measure it finished
+	await page.emulateMedia({ reducedMotion: "reduce" });
+	for (const width of [360, 390, 599, 600, 768, 820, 1024, 1280, 1440, 1920]) {
+		await page.setViewportSize({ width, height: 900 });
+		await page.goto("./");
+		await page.evaluate(() => document.fonts.ready);
+		await expect(page.locator(".name-dim-wrap .dim-label")).toHaveText(/^\d+ px$/);
+		const m = await page.evaluate(() => {
+			const box = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
+			const [first, last] = Array.from(document.querySelectorAll(".name-line"), (l) => l.getBoundingClientRect());
+			// The ink of a line, from the font's own metrics rather than its box
+			const style = getComputedStyle(document.querySelector(".name")!);
+			const size = parseFloat(style.fontSize);
+			const pen = document.createElement("canvas").getContext("2d")!;
+			pen.font = `${style.fontWeight} ${size}px ${style.fontFamily}`;
+			const range = document.createRange();
+			const word = document.querySelectorAll(".name-line")[1].firstChild!;
+			range.setStart(word, 3);
+			range.setEnd(word, 4);
+			const g = range.getBoundingClientRect();
+			const metrics = pen.measureText("g");
+			const baseline = g.bottom - metrics.fontBoundingBoxDescent;
+			return {
+				lines: Math.abs(first.top - last.top) < 1 ? 1 : 2,
+				inkLeft: first.left - pen.measureText("E").actualBoundingBoxLeft,
+				right: Math.max(first.right, last.right),
+				column: box(".content"),
+				line: box(".name-dim-wrap .dim"),
+				label: box(".name-dim-wrap .dim-label"),
+				text: Number(document.querySelector(".name-dim-wrap .dim-label")!.textContent!.replace(" px", "")),
+				g: { left: g.left, right: g.right, bottom: baseline + metrics.actualBoundingBoxDescent },
+				overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			};
+		});
+		const at = `at ${width}px`;
+		expect(m.lines, at).toBe(width >= 600 ? 1 : 2);
+		expect(m.overflow, at).toBeLessThanOrEqual(0);
+		if (width >= 600) {
+			expect(Math.abs(m.inkLeft - m.column.left), `${at}: the E starts on the column's edge`).toBeLessThan(1.5);
+			expect(Math.abs(m.right - m.column.right), `${at}: the last n ends on it`).toBeLessThan(2);
+		}
+		// The line under the name is as long as the name, and says so
+		expect(Math.abs(m.line.right - m.right), at).toBeLessThan(2);
+		expect(Math.abs(m.text - m.line.width), at).toBeLessThan(1);
+		// Its label never touches the g hanging down from the name
+		const beside = m.label.right < m.g.left || m.label.left > m.g.right;
+		expect(beside || m.label.top - m.g.bottom >= 3, `${at}: label ${m.label.top}, g ends ${m.g.bottom}`).toBe(true);
+	}
+});
+
+test("the phone menu is a full sheet that lists every numbered sheet", async ({ page, isMobile }) => {
+	test.skip(!isMobile, "the menu only exists on small screens");
 	await page.goto("./");
-	await page.evaluate(() => document.fonts.ready);
-	const label = page.locator(".name-dim-wrap .dim-label");
-	await expect(label).toHaveText(/^\d+ px$/);
-	const measured = Number((await label.textContent())!.replace(" px", ""));
-	const ink = await page.locator("h1 .name-line").evaluateAll((lines) => {
-		const rects = lines.map((l) => l.getBoundingClientRect());
-		return Math.max(...rects.map((r) => r.right)) - Math.min(...rects.map((r) => r.left));
+	const nav = page.getByRole("navigation", { name: "Main navigation" });
+	const menu = page.locator("#nav-menu");
+	await page.getByRole("button", { name: "Menu" }).click();
+
+	// It covers the screen below the bar, and the page under it stays put
+	const box = (await menu.boundingBox())!;
+	const bar = (await page.locator(".navbar").boundingBox())!;
+	const height = page.viewportSize()!.height;
+	expect(Math.abs(box.y - (bar.y + bar.height))).toBeLessThan(2);
+	expect(Math.abs(box.y + box.height - height)).toBeLessThan(2);
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe("hidden");
+	await expect(page.locator("#welcome")).toHaveJSProperty("inert", true);
+
+	// The numbers and names are those of the sheets themselves
+	const numbers = await menu.locator(".nav-n").allTextContents();
+	expect(numbers).toEqual(await page.locator("[data-sheet]").evaluateAll((s) => s.map((e) => (e as HTMLElement).dataset.sheet)));
+	for (const target of await menu.locator("a, button").all()) {
+		expect((await target.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+	}
+	// Exactly one row is marked as the current sheet
+	await expect(menu.locator(".nav-here:visible")).toHaveCount(1);
+	await expect(nav.getByRole("link", { name: "Resume" })).toHaveAttribute("href", /\/Ervin_Pangilinan_Resume\.pdf$/);
+
+	// Readable in both themes, once it has drawn itself
+	for (let i = 0; i < 2; i++) {
+		await page.evaluate(() =>
+			Promise.all(
+				document
+					.getAnimations()
+					.filter((a) => a.effect?.getTiming().iterations !== Infinity)
+					.map((a) => a.finished.catch(() => undefined)),
+			),
+		);
+		const { violations } = await new AxeBuilder({ page })
+			.include(".navbar")
+			.withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+			.analyze();
+		expect(violations.map((v) => v.id)).toEqual([]);
+		// axe only calls text in its own background's colour "incomplete"
+		for (const button of await menu.locator(".menu-resume, .theme-toggle").all()) {
+			const [ink, ground] = await button.evaluate((el) => [getComputedStyle(el).color, getComputedStyle(el).backgroundColor]);
+			expect(ink).not.toBe(ground);
+		}
+		await menu.getByRole("button", { name: /switch to .* theme/i }).click();
+		await expect(page.locator("html")).not.toHaveClass(/is-wiping/);
+	}
+
+	await nav.getByRole("link", { name: "Work" }).click();
+	await expect(menu).toBeHidden();
+	await expect(page.locator("#welcome")).toHaveJSProperty("inert", false);
+	await expect(page.locator("#projects")).toBeInViewport();
+
+	// A tablet turned sideways leaves the phone layout: nothing stays locked
+	await page.getByRole("button", { name: "Menu" }).click();
+	await page.setViewportSize({ width: 1024, height: 768 });
+	await expect(page.locator("#welcome")).toHaveJSProperty("inert", false);
+	expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflowY)).toBe("scroll");
+	await expect(page.locator(".nav-n:visible, .nav-here:visible, .menu-resume:visible, .theme-word:visible")).toHaveCount(0);
+});
+
+test("the stack says where each tool was used", async ({ page, isMobile }) => {
+	await page.goto("./");
+	const table = page.locator(".tiers");
+	const name = table.locator(".where-tool");
+	const where = table.locator(".where-list");
+	await expect(name).toHaveText("Where used");
+	const redis = table.getByRole("button", { name: "Redis", exact: true });
+	await redis.scrollIntoViewIfNeeded();
+	if (!isMobile) {
+		await redis.hover();
+		await expect(name).toHaveText("Redis");
+		await expect(where).toHaveText("Paysera");
+		await page.mouse.move(2, 300);
+		await expect(name).toHaveText("Where used");
+	}
+	// A tap or click keeps it, the same one again lets it go
+	await redis.click();
+	await page.mouse.move(2, 300);
+	await expect(where).toHaveText("Paysera");
+	await expect(redis).toHaveClass(/is-on/);
+	await expect(where).toBeInViewport();
+	await redis.click();
+	await page.mouse.move(2, 300);
+	await expect(where).toHaveText(/a tool to see where I used it/);
+
+	// Every tool named under a job or a project points back at it
+	const missing = await page.evaluate(() => {
+		const answers = new Map(
+			Array.from(document.querySelectorAll<HTMLElement>(".skill"), (s) => [s.textContent!.trim(), s.dataset.where!]),
+		);
+		const short = (title: string) => title.split(/ (?:IT|Furniture|Timekeeping|Thrift|\(|Mobile)/)[0].replace("Self-Employed", "freelance work");
+		const lists = Array.from(document.querySelectorAll<HTMLElement>(".entry, .card, article")).flatMap((el) => {
+			const title = el.querySelector("h3")?.textContent?.trim();
+			const list = Array.from(el.querySelectorAll("p, ul")).find((p) => /^\S[^.]*(React|TypeScript|Svelte), /.test(p.textContent!.trim()));
+			return title && list ? [{ title, tools: list.textContent!.split(",").map((t) => t.trim()) }] : [];
+		});
+		return {
+			lists: lists.length,
+			wrong: lists.flatMap(({ title, tools }) =>
+				tools.filter((t) => answers.has(t) && !answers.get(t)!.toLowerCase().includes(short(title).toLowerCase())).map((t) => `${title}: ${t}`),
+			),
+		};
 	});
-	expect(Math.abs(measured - ink)).toBeLessThan(2);
+	expect(missing.wrong).toEqual([]);
+	expect(missing.lists).toBeGreaterThanOrEqual(8);
+});
+
+test("the stack is a table of even cells, and a plain list on phones", async ({ page, isMobile }) => {
+	test.skip(isMobile, "sets its own screen sizes");
+	await page.goto("./");
+	for (const width of [360, 390, 600, 768, 850, 1024, 1100, 1101, 1440]) {
+		await page.setViewportSize({ width, height: 900 });
+		const m = await page.evaluate(() => {
+			const grids = Array.from(document.querySelectorAll<HTMLElement>(".tier-skills"));
+			return {
+				table: grids.every((g) => getComputedStyle(g).display === "grid"),
+				tight: Array.from(document.querySelectorAll<HTMLElement>(".skill"))
+					.filter((s) => s.scrollWidth > s.clientWidth || s.scrollHeight > s.clientHeight)
+					.map((s) => s.textContent!.trim()),
+				// The cells, hatched ones included, fill every row to its end
+				ragged: grids.filter((g) => {
+					const cells = Array.from(g.children).filter((c) => (c as HTMLElement).offsetWidth);
+					const end = cells.at(-1)!.getBoundingClientRect().right;
+					return Math.abs(end - g.getBoundingClientRect().right) > 2;
+				}).length,
+				overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+			};
+		});
+		const at = `at ${width}px`;
+		expect(m.table, at).toBe(width >= 600);
+		expect(m.tight, at).toEqual([]);
+		if (width >= 600) expect(m.ragged, at).toBe(0);
+		expect(m.overflow, at).toBeLessThanOrEqual(0);
+	}
 });

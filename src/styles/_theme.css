@@ -91,6 +91,7 @@
     /* Layout */
     --container: 1200px;
     --gutter: 1.5rem;
+    --nav-h: calc(34px + 2 * clamp(10px, 1.8vh, 18px)); /* the sticky bar, NavBar.astro */
     --radius-sm: 2px;
     --radius-md: 4px;
 

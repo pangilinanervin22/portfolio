@@ -5,6 +5,7 @@ import fiveTwentyLogo from "../assets/experience/520_IT_SERVICE.png";
 export interface ExperienceItem {
 	role: string;
 	company: string;
+	short?: string; // the name the Stack table uses, when it differs
 	period: string;
 	location: string;
 	summary: string;
@@ -72,6 +73,7 @@ export const experiences: ExperienceItem[] = [
 	{
 		role: "Full-stack Developer",
 		company: "FiveTwenty IT Services",
+		short: "FiveTwenty",
 		logo: fiveTwentyLogo,
 		logoAlt: "FiveTwenty IT Services company logo",
 		period: "Jun 2024 – Jun 2025",
@@ -98,6 +100,7 @@ export const experiences: ExperienceItem[] = [
 	{
 		role: "Freelance Developer",
 		company: "Self-Employed",
+		short: "freelance work",
 		period: "2023 – 2025",
 		location: "Remote",
 		summary: "Custom web and mobile apps for students and small businesses, academic workflows and automated business processes.",
